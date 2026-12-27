@@ -1,0 +1,469 @@
+{
+  "note": "合成測試資料，非氣象署實際預報。僅供解析測試與標示過的報告截圖。",
+  "records": {
+    "Locations": [
+      {
+        "LocationsName": "臺灣",
+        "Location": [
+          {
+            "LocationName": "臺南市",
+            "WeatherElement": [
+              {
+                "ElementName": "平均溫度",
+                "Time": [
+                  {
+                    "StartTime": "2026-12-27T22:00:00.000Z",
+                    "EndTime": "2026-12-28T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "22"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T10:00:00.000Z",
+                    "EndTime": "2026-12-28T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "19"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T22:00:00.000Z",
+                    "EndTime": "2026-12-29T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "22"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T10:00:00.000Z",
+                    "EndTime": "2026-12-29T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "19"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T22:00:00.000Z",
+                    "EndTime": "2026-12-30T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "23"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T10:00:00.000Z",
+                    "EndTime": "2026-12-30T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "20"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T22:00:00.000Z",
+                    "EndTime": "2026-12-31T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "23"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-31T10:00:00.000Z",
+                    "EndTime": "2026-12-31T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "20"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-31T22:00:00.000Z",
+                    "EndTime": "2027-01-01T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "24"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-01T10:00:00.000Z",
+                    "EndTime": "2027-01-01T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "21"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-01T22:00:00.000Z",
+                    "EndTime": "2027-01-02T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "24"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-02T10:00:00.000Z",
+                    "EndTime": "2027-01-02T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "21"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-02T22:00:00.000Z",
+                    "EndTime": "2027-01-03T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "25"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-03T10:00:00.000Z",
+                    "EndTime": "2027-01-03T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "Temperature": "22"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ElementName": "平均相對濕度",
+                "Time": [
+                  {
+                    "StartTime": "2026-12-27T22:00:00.000Z",
+                    "EndTime": "2026-12-28T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "75"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T10:00:00.000Z",
+                    "EndTime": "2026-12-28T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "79"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T22:00:00.000Z",
+                    "EndTime": "2026-12-29T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "83"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T10:00:00.000Z",
+                    "EndTime": "2026-12-29T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "75"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T22:00:00.000Z",
+                    "EndTime": "2026-12-30T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "79"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T10:00:00.000Z",
+                    "EndTime": "2026-12-30T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "83"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T22:00:00.000Z",
+                    "EndTime": "2026-12-31T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "75"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-31T10:00:00.000Z",
+                    "EndTime": "2026-12-31T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "79"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-31T22:00:00.000Z",
+                    "EndTime": "2027-01-01T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "83"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-01T10:00:00.000Z",
+                    "EndTime": "2027-01-01T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "75"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-01T22:00:00.000Z",
+                    "EndTime": "2027-01-02T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "79"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-02T10:00:00.000Z",
+                    "EndTime": "2027-01-02T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "83"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-02T22:00:00.000Z",
+                    "EndTime": "2027-01-03T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "75"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-03T10:00:00.000Z",
+                    "EndTime": "2027-01-03T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "RelativeHumidity": "79"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ElementName": "12小時降雨機率",
+                "Time": [
+                  {
+                    "StartTime": "2026-12-27T22:00:00.000Z",
+                    "EndTime": "2026-12-28T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "ProbabilityOfPrecipitation": "20"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T10:00:00.000Z",
+                    "EndTime": "2026-12-28T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "ProbabilityOfPrecipitation": "30"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T22:00:00.000Z",
+                    "EndTime": "2026-12-29T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "ProbabilityOfPrecipitation": "10"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T10:00:00.000Z",
+                    "EndTime": "2026-12-29T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "ProbabilityOfPrecipitation": "20"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T22:00:00.000Z",
+                    "EndTime": "2026-12-30T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "ProbabilityOfPrecipitation": "30"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T10:00:00.000Z",
+                    "EndTime": "2026-12-30T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "ProbabilityOfPrecipitation": "20"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "ElementName": "天氣預報綜合描述",
+                "Time": [
+                  {
+                    "StartTime": "2026-12-27T22:00:00.000Z",
+                    "EndTime": "2026-12-28T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T10:00:00.000Z",
+                    "EndTime": "2026-12-28T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-28T22:00:00.000Z",
+                    "EndTime": "2026-12-29T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T10:00:00.000Z",
+                    "EndTime": "2026-12-29T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-29T22:00:00.000Z",
+                    "EndTime": "2026-12-30T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T10:00:00.000Z",
+                    "EndTime": "2026-12-30T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-30T22:00:00.000Z",
+                    "EndTime": "2026-12-31T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-31T10:00:00.000Z",
+                    "EndTime": "2026-12-31T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2026-12-31T22:00:00.000Z",
+                    "EndTime": "2027-01-01T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-01T10:00:00.000Z",
+                    "EndTime": "2027-01-01T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-01T22:00:00.000Z",
+                    "EndTime": "2027-01-02T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-02T10:00:00.000Z",
+                    "EndTime": "2027-01-02T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-02T22:00:00.000Z",
+                    "EndTime": "2027-01-03T10:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  },
+                  {
+                    "StartTime": "2027-01-03T10:00:00.000Z",
+                    "EndTime": "2027-01-03T22:00:00.000Z",
+                    "ElementValue": [
+                      {
+                        "WeatherDescription": "合成測試資料，非實際天氣預報"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

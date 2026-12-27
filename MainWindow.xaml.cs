@@ -1,319 +1,301 @@
-﻿using LiveCharts;
-using LiveCharts.Wpf;
 using Microsoft.Win32;
+using OxyPlot;
+using OxyPlot.Axes;
+using OxyPlot.Series;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Text.Encodings.Web;
-using System.Text.Json;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using _2026_WpfApp6.Models;
+using _2026_WpfApp6.Services;
 
-namespace _2026_WpfApp6
+namespace _2026_WpfApp6;
+
+public partial class MainWindow : Window
 {
-    public partial class MainWindow : Window
+    readonly OpenDataService service = new();
+    readonly CancellationTokenSource lifetime = new();
+    readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMinutes(5) };
+    Snapshot<AirRow>? air;
+    Snapshot<WeatherRow>? weather;
+    Snapshot<TrafficRow>? traffic;
+    Snapshot<ParkingRow>? parking;
+    bool ready, busy;
+    readonly string[] counties = { "臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市", "基隆市", "新竹市", "新竹縣", "苗栗縣", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣" };
+
+    public MainWindow()
     {
-        private readonly string aqiURL =
-            "https://data.moenv.gov.tw/api/v2/aqx_p_432?api_key=e75b1660-e564-4107-aad5-a8be1f905dd9&limit=1000&sort=ImportDate desc&format=JSON";
-
-        private static readonly HttpClient _httpClient = new HttpClient
+        InitializeComponent();
+        AirKey.Password = Environment.GetEnvironmentVariable("MOENV_API_KEY") ?? "";
+        WeatherKey.Password = Environment.GetEnvironmentVariable("CWA_API_KEY") ?? "";
+        AirCounty.ItemsSource = new[] { "全部縣市" }.Concat(counties);
+        AirCounty.SelectedIndex = 0;
+        WeatherCounty.ItemsSource = counties;
+        WeatherCounty.SelectedItem = "臺南市";
+        Road.ItemsSource = new[] { "全部國道" }; Road.SelectedIndex = 0;
+        District.ItemsSource = new[] { "全部行政區" }; District.SelectedIndex = 0;
+        ready = true;
+        timer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true) await RefreshAll(); };
+        Closed += (_, _) => { timer.Stop(); lifetime.Cancel(); service.Dispose(); };
+        RenderAll();
+    }
+    async void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        timer.Start();
+        // Reproducible report capture: screenshots are rendered from the real WPF controls.
+        if (Environment.GetCommandLineArgs().Contains("--capture-report"))
         {
-            Timeout = TimeSpan.FromSeconds(10)
-        };
-
-        private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
-        {
-            PropertyNameCaseInsensitive = true,
-            WriteIndented = true,
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-        };
-
-        private List<AQIdata> aqiDataList = new List<AQIdata>();
-
-        // 目前選擇的圖表類型（預設為直條圖）
-        private string selectedChartType = "Column";
-        private string selectedChartTypeName = "直條圖 (Column)";
-
-        // 可供圖表呈現的數值欄位（Key: AQIdata 屬性名, Value: 顯示中文標籤）
-        private readonly Dictionary<string, string> chartFields = new Dictionary<string, string>
-        {
-            { "aqi", "AQI" },
-            { "pm25", "PM2.5" },
-            { "pm10", "PM10" },
-            { "o3", "O3" },
-            { "o3_8hr", "O3 (8hr)" },
-            { "co", "CO" },
-            { "co_8hr", "CO (8hr)" },
-            { "so2", "SO2" },
-            { "so2_avg", "SO2 平均" },
-            { "no2", "NO2" },
-            { "nox", "NOx" },
-            { "no", "NO" },
-            { "pm25_avg", "PM2.5 平均" },
-            { "pm10_avg", "PM10 平均" },
-            { "wind_speed", "風速" },
-            { "wind_direc", "風向" }
-        };
-
-        public MainWindow()
-        {
-            InitializeComponent();
-            UrlTextBox.Text = aqiURL;
-            InitializeFieldCheckBoxes();
+            await CaptureReport();
+            Close();
+            return;
         }
-
-        /// <summary>
-        /// 動態建立所有數值欄位的 CheckBox
-        /// </summary>
-        private void InitializeFieldCheckBoxes()
+        await RefreshAll();
+    }
+    async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAll();
+    async Task RefreshAll()
+    {
+        if (busy) return;
+        busy = true;
+        RefreshButton.IsEnabled = OfflineButton.IsEnabled = false;
+        StatusText.Text = "各資料來源更新中…";
+        var airKey = AirKey.Password; var weatherKey = WeatherKey.Password;
+        try
         {
-            FieldWrapPanel.Children.Clear();
-
-            foreach (var field in chartFields)
-            {
-                CheckBox cb = new CheckBox
-                {
-                    Content = field.Value,
-                    Tag = field.Key,
-                    Margin = new Thickness(8, 4, 12, 4),
-                    FontSize = 13,
-                    FontWeight = FontWeights.Normal,
-                    // 預設勾選 AQI 與 PM2.5
-                    IsChecked = (field.Key == "aqi" || field.Key == "pm25")
-                };
-
-                cb.Checked += FieldCheckBox_Changed;
-                cb.Unchecked += FieldCheckBox_Changed;
-                FieldWrapPanel.Children.Add(cb);
+            await Task.WhenAll(
+                Load(() => service.Air(airKey, lifetime.Token), s => air = s, AirStatus, "空品", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromHours(3))),
+                Load(() => service.Weather(weatherKey, lifetime.Token), s => weather = s, WeatherStatus, "天氣", WeatherStamp),
+                Load(() => service.Traffic(lifetime.Token), s => traffic = s, TrafficStatus, "國道", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10))),
+                Load(() => service.Parking(lifetime.Token), s => parking = s, ParkingStatus, "停車", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(30))));
+            PopulateFilters();
+            RenderAll();
+            StatusText.Text = "更新完成；請查看各分頁來源狀態。Ctrl / Shift 可複選列後匯出。";
+        }
+        finally { busy = false; RefreshButton.IsEnabled = OfflineButton.IsEnabled = true; }
+    }
+    async Task Load<T>(Func<Task<Snapshot<T>>> get, Action<Snapshot<T>> set, TextBlock label, string name, Func<Snapshot<T>, string> stamp)
+    {
+        var old = label.Text;
+        label.Text = name + "：讀取中…";
+        try { var result = await get(); set(result); label.Text = stamp(result); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            var reason = ex switch {
+                HttpRequestException h => h.StatusCode.HasValue ? $"HTTP {(int)h.StatusCode.Value}；請檢查授權碼或稍後重試。" : "無法連線；請檢查網路。",
+                OperationCanceledException => "連線逾時或已取消。",
+                System.Text.Json.JsonException => "JSON 格式不符或 API 回傳錯誤。",
+                _ => ex.Message
+            };
+            label.Text = $"{name}更新失敗：{reason}  畫面若有資料為上次取得，非本次更新。";
+            if (old.Contains("取得") || old.Contains("快照")) label.Text += "\n上次狀態：" + old.Split('\n')[0];
+        }
+    }
+    static string Stamp<T>(Snapshot<T> s, IEnumerable<string> times, TimeSpan threshold)
+    {
+        var list = times.ToList();
+        int stale = list.Count(t => DataTime.Freshness(t, threshold) == "來源資料偏舊");
+        int unknown = list.Count(t => DataTime.Parse(t) == null);
+        var valid = list.Select(DataTime.Parse).Where(t => t.HasValue).Select(t => t!.Value).ToList();
+        var range = valid.Count == 0 ? "未知" : $"{valid.Min():MM/dd HH:mm} ~ {valid.Max():MM/dd HH:mm}";
+        return $"{s.Mode} · {s.Rows.Count} 筆 · 取得 {s.Retrieved:MM/dd HH:mm} · 來源時間 {range} (+08:00) · 偏舊 {stale} / 時間未知 {unknown}";
+    }
+    static string WeatherStamp(Snapshot<WeatherRow> s) =>
+        $"{s.Mode} · {s.Rows.Count} 筆 · 取得 {s.Retrieved:MM/dd HH:mm} · 預報有效期間 {s.Rows.Min(r => r.Start):MM/dd HH:mm} ~ {s.Rows.Max(r => r.End):MM/dd HH:mm} (+08:00)" +
+        (s.Rows.Max(r => r.End) < DateTimeOffset.Now ? " · 所有預報已過期" : "");
+    void PopulateFilters()
+    {
+        ready = false;
+        SetOptions(Road, "全部國道", traffic?.Rows.Select(r => r.Road) ?? Array.Empty<string>());
+        SetOptions(District, "全部行政區", parking?.Rows.Select(r => r.District) ?? Array.Empty<string>());
+        ready = true;
+    }
+    static void SetOptions(ComboBox box, string all, IEnumerable<string> values)
+    {
+        var previous = box.SelectedItem as string;
+        var options = new[] { all }.Concat(values.Where(v => v != "").Distinct().OrderBy(v => v)).ToList();
+        box.ItemsSource = options; box.SelectedItem = previous != null && options.Contains(previous) ? previous : all;
+    }
+    void Filter_Changed(object sender, SelectionChangedEventArgs e) { if (ready) RenderAll(); }
+    void Search_Changed(object sender, TextChangedEventArgs e) { if (ready) RenderAll(); }
+    void Available_Changed(object sender, RoutedEventArgs e) { if (ready) RenderAll(); }
+    void Tab_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (ready && e.Source == Tabs) StatusText.Text = "Ctrl / Shift 可複選資料列；匯出只包含選取列。圖表可滾輪縮放、滑鼠右鍵拖曳。";
+    }
+    static bool Contains(string text, string search) => text.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase);
+    void RenderAll()
+    {
+        if (!ready) return;
+        var a = (air?.Rows ?? new()).Where(r => (AirCounty.SelectedIndex == 0 || r.County == AirCounty.SelectedItem as string) && Contains(r.Station, AirSearch.Text)).ToList();
+        var w = (weather?.Rows ?? new()).Where(r => r.County == WeatherCounty.SelectedItem as string).OrderBy(r => r.Start).ToList();
+        var t = (traffic?.Rows ?? new()).Where(r => (Road.SelectedIndex == 0 || r.Road == Road.SelectedItem as string) && Contains(r.Id + r.Mile, TrafficSearch.Text)).ToList();
+        var p = (parking?.Rows ?? new()).Where(r => (District.SelectedIndex == 0 || r.District == District.SelectedItem as string) && Contains(r.Name + r.Address, ParkingSearch.Text) && (AvailableOnly.IsChecked != true || r.Available > 0)).ToList();
+        AirGrid.ItemsSource = a; WeatherGrid.ItemsSource = w; TrafficGrid.ItemsSource = t; ParkingGrid.ItemsSource = p;
+        var average = a.Select(r => r.Pm25).Where(n => n.HasValue).ToList();
+        AirKpi.Text = average.Count > 0 ? $"{average.Average():F1} μg/m³" : "尚無有效值";
+        if (air != null && air.Mode != "線上取得") AirKpi.Text += " · 離線";
+        var next = w.FirstOrDefault(r => r.End > DateTimeOffset.Now);
+        WeatherKpi.Text = next?.Temperature is double temp ? $"{temp:F0} °C · {next.County}" : "尚無有效預報";
+        if (weather?.Mode.Contains("合成") == true) WeatherKpi.Text = next?.Temperature is double synthetic ? $"{synthetic:F0} °C · 合成測試" : "合成測試 · 已過期";
+        TrafficKpi.Text = $"{t.Count(r => r.Volume.HasValue):N0} 個偵測器";
+        ParkingKpi.Text = p.Any(r => r.Available.HasValue) ? $"{p.Sum(r => r.Available ?? 0):N0} 格" : "尚無有效值";
+        AirPlot.Model = Bars("測站 PM2.5 · 最高 12 站", "μg/m³", a.Where(r => r.Pm25.HasValue).OrderByDescending(r => r.Pm25).Take(12).Select(r => (r.Station, r.Pm25!.Value)), "#168F80");
+        var regions = a.Where(r => r.Pm25.HasValue).GroupBy(r => r.County).Select(g => (g.Key, g.Average(r => r.Pm25!.Value))).OrderByDescending(r => r.Item2);
+        RegionPlot.Model = Bars("縣市測站平均 · 最高 12 縣市", "μg/m³", regions.Take(12), "#437CA7");
+        TrafficPlot.Model = Bars("車流最高 12 個偵測器 · 目前篩選結果", "輛 / 分鐘", t.Where(r => r.Volume.HasValue).OrderByDescending(r => r.Volume).Take(12).Select(r => ($"{r.Road} {r.Direction} {r.Mile}", r.Volume!.Value)), "#437CA7");
+        ParkingPlot.Model = Bars("剩餘車位最多 12 場 · 一般小型車", "格", p.Where(r => r.Available.HasValue).OrderByDescending(r => r.Available).Take(12).Select(r => (r.Name, r.Available!.Value)), "#168F80");
+        WeatherPlot.Model = WeatherChart(w);
+    }
+    static PlotModel Model(string title) => new() { Title = title, TitleFontSize = 15, DefaultFont = "Microsoft JhengHei", DefaultFontSize = 11, TextColor = OxyColor.Parse("#244456"), PlotAreaBorderColor = OxyColor.Parse("#DDE6EC"), Background = OxyColors.White };
+    static PlotModel Bars(string title, string unit, IEnumerable<(string Label, double Value)> values, string color)
+    {
+        var rows = values.Reverse().ToList();
+        var model = Model(title);
+        if (rows.Count == 0) model.Subtitle = "尚無有效資料；請更新、設定金鑰或調整篩選。";
+        var categories = new CategoryAxis { Position = AxisPosition.Left, FontSize = 10 };
+        categories.Labels.AddRange(rows.Select(r => r.Label));
+        model.Axes.Add(categories);
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Bottom, Title = unit, Minimum = 0, Maximum = rows.Count == 0 ? 10 : Math.Max(1, rows.Max(r => r.Value) * 1.15), MajorGridlineStyle = LineStyle.Dot });
+        var bars = new BarSeries { FillColor = OxyColor.Parse(color), LabelPlacement = LabelPlacement.Outside, LabelFormatString = "{0:0.#}" };
+        foreach (var row in rows) bars.Items.Add(new BarItem(row.Value));
+        model.Series.Add(bars);
+        return model;
+    }
+    static PlotModel WeatherChart(List<WeatherRow> rows)
+    {
+        var model = Model("溫度與相對濕度 · 預報時序");
+        if (rows.Count == 0) model.Subtitle = "請在設定填入氣象署 API 授權碼，再按更新。";
+        model.Axes.Add(new DateTimeAxis { Position = AxisPosition.Bottom, StringFormat = "MM/dd", IntervalType = DateTimeIntervalType.Days, MajorStep = 1, Title = "預報日期（臺灣；每 12 小時一點）" });
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Left, Title = "平均溫度 °C", Key = "temp", MajorGridlineStyle = LineStyle.Dot });
+        model.Axes.Add(new LinearAxis { Position = AxisPosition.Right, Title = "平均相對濕度 %", Key = "rh", Minimum = 0, Maximum = 100 });
+        var temp = new LineSeries { Title = "溫度 °C", YAxisKey = "temp", Color = OxyColor.Parse("#D68A39"), MarkerType = MarkerType.Circle, MarkerSize = 3 };
+        var rh = new LineSeries { Title = "相對濕度 %", YAxisKey = "rh", Color = OxyColor.Parse("#437CA7"), LineStyle = LineStyle.Dash };
+        foreach (var r in rows)
+        {
+            double x = DateTimeAxis.ToDouble(r.Start.DateTime);
+            temp.Points.Add(new DataPoint(x, r.Temperature ?? double.NaN));
+            rh.Points.Add(new DataPoint(x, r.Humidity ?? double.NaN));
+        }
+        model.Series.Add(temp); model.Series.Add(rh);
+        return model;
+    }
+    void Offline_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy) return;
+        try
+        {
+            air = OpenDataService.Cache<AirRow>("air") ?? new Snapshot<AirRow>(
+                DataParser.Air(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data.json"))),
+                "ver1 離線快照（非即時）", new DateTimeOffset(File.GetLastWriteTime(Path.Combine(AppContext.BaseDirectory, "data.json"))), OpenDataService.AirSource);
+            weather = OpenDataService.Cache<WeatherRow>("weather") ?? weather;
+            traffic = OpenDataService.Cache<TrafficRow>("traffic") ?? traffic;
+            parking = OpenDataService.Cache<ParkingRow>("parking") ?? parking;
+            AirStatus.Text = Stamp(air, air.Rows.Select(r => r.Published), TimeSpan.FromHours(3));
+            if (weather != null) WeatherStatus.Text = WeatherStamp(weather);
+            if (traffic != null) TrafficStatus.Text = Stamp(traffic, traffic.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10));
+            if (parking != null) ParkingStatus.Text = Stamp(parking, parking.Rows.Select(r => r.Published), TimeSpan.FromMinutes(30));
+            PopulateFilters(); RenderAll();
+            StatusText.Text = "已載入可用離線資料；各分頁標示來源模式及原始時間。";
+        }
+        catch (Exception ex) { StatusText.Text = "離線資料無法讀取：" + ex.Message; }
+    }
+    DataGrid? CurrentGrid => Tabs.SelectedIndex switch { 0 => AirGrid, 1 => WeatherGrid, 2 => TrafficGrid, 3 => ParkingGrid, _ => null };
+    void SelectAll_Click(object sender, RoutedEventArgs e) => CurrentGrid?.SelectAll();
+    void Export_Click(object sender, RoutedEventArgs e)
+    {
+        var rows = CurrentGrid?.SelectedItems.Cast<object>().ToList() ?? new();
+        if (rows.Count == 0) { StatusText.Text = "請先在資料表選取一列或多列；未選取時不會自動匯出全部。"; return; }
+        var dialog = new SaveFileDialog { Filter = "CSV 檔案 (*.csv)|*.csv|JSON 檔案 (*.json)|*.json", FileName = $"CityLens-{DateTime.Now:yyyyMMdd-HHmm}", AddExtension = true };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            var (source, mode, retrieved) = Tabs.SelectedIndex switch {
+                0 => (air!.Source, air.Mode, air.Retrieved),
+                1 => (weather!.Source, weather.Mode, weather.Retrieved),
+                2 => (traffic!.Source, traffic.Mode, traffic.Retrieved),
+                _ => (parking!.Source, parking.Mode, parking.Retrieved)
+            };
+            ExportService.Write(dialog.FileName, rows, source, mode, retrieved);
+            StatusText.Text = $"已匯出 {rows.Count} 筆至 {dialog.FileName}";
+        }
+        catch (Exception ex) { StatusText.Text = "匯出失敗：" + ex.Message; }
+    }
+    void OpenLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string url })
+            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+            catch (Exception ex) { StatusText.Text = "無法開啟連結：" + ex.Message; }
+    }
+    void Screenshot_Click(object sender, RoutedEventArgs e)
+    {
+        if (Tabs.SelectedIndex == 4) { StatusText.Text = "請切換至資料分頁後再儲存畫面。"; return; }
+        var dialog = new SaveFileDialog { Filter = "PNG 圖片 (*.png)|*.png", FileName = $"CityLens-{Tabs.SelectedIndex + 1}.png" };
+        if (dialog.ShowDialog(this) != true) return;
+        try { SaveScreenshot(dialog.FileName); StatusText.Text = "畫面已儲存：" + dialog.FileName; }
+        catch (Exception ex) { StatusText.Text = "儲存畫面失敗：" + ex.Message; }
+    }
+    void SaveScreenshot(string path)
+    {
+        var visual = (FrameworkElement)Content;
+        visual.UpdateLayout();
+        var bmp = new RenderTargetBitmap((int)visual.ActualWidth, (int)visual.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        var drawing = new DrawingVisual();
+        using (var dc = drawing.RenderOpen())
+        {
+            var bounds = new Rect(0, 0, visual.ActualWidth, visual.ActualHeight);
+            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(242, 245, 248)), null, bounds);
+            dc.DrawRectangle(new VisualBrush(visual), null, bounds);
+        }
+        bmp.Render(drawing);
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var stream = File.Create(path); encoder.Save(stream);
+    }
+    async Task CaptureReport()
+    {
+        await RefreshAll();
+        // The bundled ver1 snapshot is explicitly labelled; weather is a clearly marked synthetic fixture.
+        if (air == null) {
+            air = new(DataParser.Air(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "data.json"))), "ver1 離線快照（非即時）", DateTimeOffset.Now, OpenDataService.AirSource);
+            AirStatus.Text = Stamp(air, air.Rows.Select(r => r.Published), TimeSpan.FromHours(3));
+        }
+        if (weather == null) {
+            var fixture = Path.Combine(AppContext.BaseDirectory, "samples", "weather-fixture.json");
+            if (File.Exists(fixture)) {
+                weather = new(DataParser.Weather(File.ReadAllText(fixture)), "合成測試資料（非實際天氣預報）", DateTimeOffset.Now, "samples/weather-fixture.json");
+                WeatherStatus.Text = WeatherStamp(weather);
             }
         }
-
-        private async void GetAqiButton_Click(object sender, RoutedEventArgs e)
+        PopulateFilters(); RenderAll();
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots");
+        Directory.CreateDirectory(folder);
+        AirCounty.SelectedItem = "臺南市";
+        if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
+        AirCounty.SelectedIndex = 0;
+        ParkingSearch.Text = "海安";
+        if (ParkingGrid.Items.Cast<ParkingRow>().Any(r => !Contains(r.Name + r.Address, "海安"))) throw new InvalidOperationException("停車搜尋驗證失敗");
+        ParkingSearch.Text = "";
+        if (parking?.Rows.Count >= 2)
         {
-            string url = UrlTextBox.Text.Trim();
-            GetAqiButton.IsEnabled = false;
-            LoadingOverlay.Visibility = Visibility.Visible;
-            StatusTextBlock.Text = "正在讀取 AQI 資料...";
-
-            try
-            {
-                var result = await GetAQIAsync(url);
-                aqiDataList = result.Data;
-
-                // 呈現完整的 JSON 內容（排版後易讀）
-                ContentTextBox.Text = result.RawJson;
-
-                // 更新圖表
-                UpdateChart();
-
-                // 更新 StatusBar
-                StatusTextBlock.Text =
-                    $"[{result.Source}] 成功讀取 {aqiDataList.Count} 筆測站資料 | 圖表類型：{selectedChartTypeName} | 目前已選欄位：{GetSelectedFieldNamesText()}";
-            }
-            catch (Exception ex)
-            {
-                ContentTextBox.Text = $"讀取發生未預期錯誤：\n{ex.Message}";
-                StatusTextBlock.Text = $"讀取失敗：{ex.Message}";
-            }
-            finally
-            {
-                LoadingOverlay.Visibility = Visibility.Collapsed;
-                GetAqiButton.IsEnabled = true;
-            }
+            var selected = parking.Rows.Take(2).Cast<object>().ToList();
+            var exportFolder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "export-examples");
+            Directory.CreateDirectory(exportFolder);
+            ExportService.Write(Path.Combine(exportFolder, "selected-parking.csv"), selected, parking.Source, parking.Mode, parking.Retrieved);
+            ExportService.Write(Path.Combine(exportFolder, "selected-parking.json"), selected, parking.Source, parking.Mode, parking.Retrieved);
         }
-
-        /// <summary>
-        /// 優先從網址擷取資料；若失敗且找不到預設 data.json，則跳出提示與檔案對話方塊讓使用者手動選取
-        /// </summary>
-        private async Task<(List<AQIdata> Data, string RawJson, string Source)> GetAQIAsync(string url)
-        {
-            string fallbackFilePath = "data.json";
-
-            // 1. 嘗試從 API URL 擷取即時資料
-            if (!string.IsNullOrWhiteSpace(url))
-            {
-                try
-                {
-                    string responseText = await _httpClient.GetStringAsync(url);
-
-                    // 檢查是否為 JSON 陣列（避免 API 回傳超過上限的錯誤物件或純文字）
-                    if (responseText.TrimStart().StartsWith("["))
-                    {
-                        var list = JsonSerializer.Deserialize<List<AQIdata>>(responseText, _jsonOptions);
-                        if (list != null && list.Count > 0)
-                        {
-                            string prettyJson = JsonSerializer.Serialize(list, _jsonOptions);
-                            return (list, prettyJson, "即時 API");
-                        }
-                    }
-                    else
-                    {
-                        StatusTextBlock.Text = "API 回傳內容非預期陣列（可能超過每日上限），準備讀取預設 data.json...";
-                    }
-                }
-                catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException)
-                {
-                    StatusTextBlock.Text = $"API 串接失敗 ({ex.Message})，準備讀取本機 data.json...";
-                }
-            }
-
-            // 2. 若輸出目錄有預設的 data.json，直接讀取
-            if (File.Exists(fallbackFilePath))
-            {
-                string localJson = await File.ReadAllTextAsync(fallbackFilePath);
-                var localList = JsonSerializer.Deserialize<List<AQIdata>>(localJson, _jsonOptions)
-                                ?? new List<AQIdata>();
-                return (localList, localJson, "本機預設 data.json");
-            }
-
-            // 3. 若輸出目錄找不到 data.json，先隱藏讀取中遮罩，跳出提示並開啟檔案對話方塊
-            LoadingOverlay.Visibility = Visibility.Collapsed;
-
-            MessageBoxResult result = MessageBox.Show(
-                "API 無法連線，且在預設路徑找不到 data.json。\n\n是否手動選取您專案目錄下的 data.json 檔案？",
-                "找不到預設檔案",
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.Information);
-
-            if (result == MessageBoxResult.OK)
-            {
-                OpenFileDialog openFileDialog = new OpenFileDialog
-                {
-                    Title = "請選擇 data.json 檔案",
-                    Filter = "JSON 檔案 (*.json)|*.json|所有檔案 (*.*)|*.*",
-                    FileName = "data.json"
-                };
-
-                if (openFileDialog.ShowDialog() == true)
-                {
-                    string selectedJson = await File.ReadAllTextAsync(openFileDialog.FileName);
-                    var selectedList = JsonSerializer.Deserialize<List<AQIdata>>(selectedJson, _jsonOptions)
-                                       ?? new List<AQIdata>();
-
-                    return (selectedList, selectedJson, $"手動選取 ({Path.GetFileName(openFileDialog.FileName)})");
-                }
-            }
-
-            // 若使用者按下取消，拋出例外讓外層 catch 顯示於 StatusBar
-            throw new FileNotFoundException("已取消選取本機 data.json 檔案。");
-        }
-
-        /// <summary>
-        /// 切換圖表類型 RadioButton 事件
-        /// </summary>
-        private void ChartTypeRadioButton_Checked(object sender, RoutedEventArgs e)
-        {
-            if (sender is RadioButton rb && rb.Tag is string chartType)
-            {
-                selectedChartType = chartType;
-                selectedChartTypeName = rb.Content?.ToString() ?? chartType;
-
-                // 防止 InitializeComponent 尚未完成時觸發 NullReferenceException
-                if (StatusTextBlock == null) return;
-
-                if (aqiDataList.Count > 0)
-                {
-                    UpdateChart();
-                    StatusTextBlock.Text =
-                        $"共 {aqiDataList.Count} 筆資料 | 圖表類型：{selectedChartTypeName} | 目前顯示欄位：{GetSelectedFieldNamesText()}";
-                }
-                else
-                {
-                    StatusTextBlock.Text = $"已切換圖表類型為：{selectedChartTypeName}（尚未載入資料）";
-                }
-            }
-        }
-
-        private void FieldCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            // 若尚未載入資料，僅更新 StatusBar
-            if (aqiDataList.Count == 0)
-            {
-                StatusTextBlock.Text = $"已更新顯示欄位選擇：{GetSelectedFieldNamesText()}（尚未載入資料）";
-                return;
-            }
-
-            UpdateChart();
-            StatusTextBlock.Text =
-                $"共 {aqiDataList.Count} 筆資料 | 圖表類型：{selectedChartTypeName} | 目前顯示欄位：{GetSelectedFieldNamesText()}";
-        }
-
-        /// <summary>
-        /// 依據勾選的 CheckBox 與選擇的圖表類型動態更新 LiveCharts 圖表
-        /// </summary>
-        private void UpdateChart()
-        {
-            if (aqiDataList.Count == 0)
-            {
-                AqiChart.Series = new SeriesCollection();
-                return;
-            }
-
-            // X 軸顯示測站名稱
-            AqiChart.AxisX[0].Labels = aqiDataList.Select(d => d.sitename).ToList();
-
-            var selectedCheckBoxes = FieldWrapPanel.Children
-                .OfType<CheckBox>()
-                .Where(cb => cb.IsChecked == true)
-                .ToList();
-
-            SeriesCollection seriesCollection = new SeriesCollection();
-
-            foreach (var cb in selectedCheckBoxes)
-            {
-                string fieldKey = cb.Tag?.ToString() ?? string.Empty;
-                string fieldTitle = cb.Content?.ToString() ?? fieldKey;
-
-                var values = new ChartValues<double>(
-                    aqiDataList.Select(item => item.GetNumericValue(fieldKey))
-                );
-
-                // 依據選擇的圖表類型建立對應的 Series
-                Series series = selectedChartType switch
-                {
-                    "Column" => new ColumnSeries
-                    {
-                        Title = fieldTitle,
-                        Values = values
-                    },
-                    "StackedColumn" => new StackedColumnSeries
-                    {
-                        Title = fieldTitle,
-                        Values = values
-                    },
-                    "Scatter" => new ScatterSeries
-                    {
-                        Title = fieldTitle,
-                        Values = values
-                    },
-                    _ => new LineSeries
-                    {
-                        Title = fieldTitle,
-                        Values = values,
-                        PointGeometrySize = 6,
-                        LineSmoothness = 0.2
-                    }
-                };
-
-                seriesCollection.Add(series);
-            }
-
-            AqiChart.Series = seriesCollection;
-        }
-
-        private string GetSelectedFieldNamesText()
-        {
-            var names = FieldWrapPanel.Children
-                .OfType<CheckBox>()
-                .Where(cb => cb.IsChecked == true)
-                .Select(cb => cb.Content?.ToString())
-                .Where(name => !string.IsNullOrEmpty(name))
-                .ToList();
-
-            return names.Count > 0 ? string.Join("、", names) : "（無）";
+        for (int i = 0; i < 4; i++) {
+            Tabs.SelectedIndex = i; UpdateLayout();
+            if (i == 3 && ParkingGrid.Items.Count >= 2) { ParkingGrid.SelectedItems.Add(ParkingGrid.Items[0]); ParkingGrid.SelectedItems.Add(ParkingGrid.Items[1]); }
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            await Task.Delay(500);
+            SaveScreenshot(Path.Combine(folder, $"{i + 1}.png"));
         }
     }
 }

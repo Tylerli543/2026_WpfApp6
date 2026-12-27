@@ -361,3 +361,10 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+## CityLens local artifacts / credentials
+tmp/
+output/
+artifacts/
+.env
+appsettings.local.json
+*.user-secrets.json

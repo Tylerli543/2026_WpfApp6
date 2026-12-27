@@ -1,8 +1,11 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Resources;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Runtime.Versioning;
+
+[assembly: SupportedOSPlatform("windows7.0")]
 
 // 組件的一般資訊是由下列的屬性集控制。
 // 變更這些屬性的值即可修改組件的相關
@@ -23,7 +26,7 @@ using System.Windows;
 
 //若要開始建置可當地語系化的應用程式，請在
 //.csproj 檔案中的 <UICulture>CultureYouAreCodingWith</UICulture>
-//在 <PropertyGroup> 中。例如，如果原始程式檔使用美式英文， 
+//在 <PropertyGroup> 中。例如，如果原始程式檔使用美式英文，
 //請將 <UICulture> 設為 en-US。然後取消註解下列
 //NeutralResourceLanguage 屬性。在下一行中更新 "en-US"，
 //以符合專案檔中的 UICulture 設定。
@@ -48,5 +51,5 @@ using System.Windows;
 //      組建編號
 //      修訂
 //
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]

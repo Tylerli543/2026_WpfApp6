@@ -1,0 +1,177 @@
+"""Generate the project report and complete application source appendix.
+Requires Python + reportlab; uses Windows Microsoft JhengHei fonts.
+Run from any directory: python tools/build_report.py
+"""
+from pathlib import Path
+from xml.sax.saxutils import escape
+import json
+from reportlab.pdfgen import canvas
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.colors import HexColor, white
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import Paragraph
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.utils import ImageReader
+
+ROOT = Path(__file__).resolve().parents[1]
+DOCS = ROOT / "docs"
+DOCS.mkdir(exist_ok=True)
+pdfmetrics.registerFont(TTFont("JhengHei", "C:/Windows/Fonts/msjh.ttc"))
+pdfmetrics.registerFont(TTFont("JhengHeiBold", "C:/Windows/Fonts/msjhbd.ttc"))
+W, H = A4
+INK, TEAL, MUTED = "#13384B", "#168F80", "#587084"
+style = ParagraphStyle("body", fontName="JhengHei", fontSize=10.5, leading=18, textColor=HexColor(INK), wordWrap="CJK")
+c = canvas.Canvas(str(DOCS / "CityLens-ver2-report.pdf"), pagesize=A4)
+c.setTitle("CityLens 城市觀測站 ver2 - 期末專題報告")
+c.setAuthor("Tylerli543")
+page = 0
+
+def base(title, eyebrow="CITYLENS / WPF FINAL PROJECT"):
+    global page
+    page += 1
+    c.setFillColor(HexColor(INK)); c.rect(0, H-112, W, 112, fill=1, stroke=0)
+    c.setFillColor(HexColor("#8BD9CB")); c.setFont("JhengHei", 9); c.drawString(42,H-34,eyebrow)
+    c.setFillColor(white); c.setFont("JhengHeiBold", 22); c.drawString(42,H-74,title)
+    c.setFillColor(HexColor(MUTED)); c.setFont("JhengHei",8)
+    c.drawString(42,25,"2026_WpfApp6 / ver2 · 政府開放資料應用")
+    c.drawRightString(W-42,25,str(page))
+    return H-142
+
+def para(text,y,size=10.5):
+    p=Paragraph(escape(text).replace("\n","<br/>"), ParagraphStyle("p",parent=style,fontSize=size,leading=size*1.75))
+    _, height=p.wrap(W-84,H)
+    p.drawOn(c,42,y-height)
+    return y-height-13
+
+def section(title, text, y):
+    c.setFillColor(HexColor(TEAL)); c.setFont("JhengHeiBold",13); c.drawString(42,y,title)
+    return para(text,y-17)
+
+def end(): c.showPage()
+
+y=base("城市觀測站", "CITYLENS / ver2")
+y=para("全臺空品 × 溫濕度預報 × 國道車流 × 臺南停車",y,17)
+y=para("視窗化程式設計 · 期末專題報告",y,13)
+y=section("專題目標","延續範例 6 的 WPF 空氣品質查詢，將出門前常分散於不同網站的資訊整合在同一個桌面視窗。使用者能先看空品與天氣，再查看國道車流及臺南停車場，並保存自己選取的資料。",y)
+y=section("交付內容","完整 WPF 原始碼、四主題圖表與資料表、部分資料 CSV / JSON 存檔、實際程式截圖、操作文件、測試工具與本報告。程式碼全文另附 CityLens-ver2-source.pdf。",y)
+y=section("版本與作者","GitHub：Tylerli543 / 2026_WpfApp6\n分支：ver2（由 ver1 延伸）\n驗證及截圖日期：2026-12-28（臺灣時間）\n繳交前請自行補上課程要求的姓名、學號與班級。",y)
+y=section("驗證狀態摘要","國道及臺南停車已完成實際連線。空品個人金鑰與天氣授權碼仍須由使用者填入；報告空品截圖為 ver1 歷史快照，天氣為明確標示的合成測試。未將它們當成本次即時資訊。",y)
+end()
+
+y=base("01 / 作業要求與功能")
+for title,text in [
+("即時讀取政府資料","四個 HTTP 資料來源獨立更新；其中國道與臺南停車免金鑰。API 可手動更新，亦可勾選每 5 分鐘更新。使用 async / await，避免等待網路時鎖住視窗。"),
+("第三方圖表元件","使用 OxyPlot.Wpf 2.2.0（MIT）：空品測站與縣市平均橫條圖、天氣溫濕度雙軸折線圖、國道車流排行、臺南停車剩餘車位排行。"),
+("選擇部分資料存檔","資料表支援 Ctrl / Shift 多列選取。CSV 與 JSON 僅匯出所選資料，附來源、取得時間及模式。沒有選取列時只提示，不擅自匯出所有資料。"),
+("自行擴充","增加縣市／道路／行政區篩選、測站與停車場關鍵字搜尋、有剩餘車位篩選、成功資料快取、資料過期提示、PNG 畫面儲存。"),
+("與 ver1 的關係","沿用 .NET 8 WPF 專案及既有 AQI JSON 快照，將單一空品頁擴充成四主題。舊 LiveCharts 0.9.7 改為 OxyPlot；原字串數值改為可空型別，未知值不再當成零。"),
+("涵蓋範圍","空品、天氣涵蓋來源所提供的全臺縣市；車流是國道偵測器，不涵蓋全部市區道路；停車場依使用者指定採臺南市。地區分布以縣市平均圖呈現，未提供行政區底圖。")]:
+    y=section(title,text,y)
+end()
+
+y=base("02 / 系統架構")
+for title,text in [
+("介面層 · MainWindow.xaml / .cs","WPF 分頁、資料表、圖表、輸入欄位、檔案對話框及 DispatcherTimer。四份資料快照各自保存；同次更新禁止重入，切換篩選不重新呼叫 API。"),
+("資料層 · Models","AirRow、WeatherRow、TrafficRow、ParkingRow 使用可空數值。Snapshot 記錄 Rows、Mode、Retrieved、Source；DataTime 將未附時區的政府時間解讀為臺灣 +08:00。"),
+("服務層 · OpenDataService","共用 HttpClient，25 秒逾時。獨立請求四類資料，國道靜態與動態資料共同讀取。成功後將標準化快照保存在 LocalAppData，失敗不覆寫成功快取。"),
+("解析層 · DataParser","環境部 JSON 支援陣列與 records 包裝；臺南 JSON 讀取 data；氣象署依縣市及預報時間區間整合溫濕度；國道 XML 以 VDID 對應道路與里程。"),
+("輸出層 · ExportService","CSV UTF-8 BOM、引號及換行跳脫；外部資料若看似試算表公式，加單引號處理。JSON 保留 null 與完整來源模式。"),
+("執行流程","啟動 → 獨立讀取來源 → 解析及驗證 → 更新快照 → 篩選資料 → 重畫圖表 → 選取列 → 存檔。API 失敗則顯示原因與舊資料提示；離線資料僅由使用者手動載入。")]:
+    y=section(title,text,y)
+end()
+
+y=base("03 / 資料來源與解讀")
+for title,text in [
+("環境部 AQI / PM2.5","https://data.gov.tw/dataset/40448\n端點資料代碼 aqx_p_432。採測站、縣市、PM2.5、AQI、發布時間及座標。PM2.5 單位 μg/m³；AQI 是另外一個指標，不相加或共用濃度單位。"),
+("中央氣象署縣市一週預報","https://opendata.cwa.gov.tw/dataset/forecast/F-D0047-091\n採平均溫度、平均相對濕度、12 小時降雨機率及綜合描述。以預報區間配對；缺少降雨機率的時段保持空白。"),
+("高速公路局車輛偵測器","https://data.gov.tw/dataset/37662（動態）\nhttps://data.gov.tw/dataset/37661（靜態）\n依 VDID 連接道路名稱、方向及里程。車流為該偵測器各車道／車種 Volume 合計；不同 VD 車流不可相加當成全國獨立車輛數。"),
+("臺南市停車場剩餘車位","https://data.gov.tw/dataset/102772\n採一般小型車總格位 car_total、剩餘 car、行政區、名稱、地址、費率及 update_time。未把身障、婦幼、機車等不同車種相加。"),
+("來源授權與限制","政府資料依政府資料開放授權條款第 1 版。來源欄位可能改版；更新成功只代表下載完成，不保證每筆紀錄都新鮮。停車費率空白表示來源未提供，不表示免費。")]:
+    y=section(title,text,y)
+end()
+
+screens=[
+("04 / 空品與地區分布","1.png","ver1 歷史快照，非本次即時空品。","左圖比較目前篩選資料的 PM2.5 最高 12 個測站；右圖為縣市測站算術平均最高 12 縣市。下方資料表保留所有符合篩選的測站。","以縣市下拉選單縮小範圍，輸入測站名稱搜尋。PM2.5 缺值不納入平均。原始發布時間與偏舊筆數放在圖表上方；卡片亦標示離線。"),
+("05 / 溫濕度與天氣","2.png","合成測試資料，非氣象署實際預報。","左軸橘線為平均溫度 °C，右軸藍色虛線為相對濕度 %。資料點依預報開始時間排列，每個區間 12 小時。","輸入個人 CWA 授權碼後可取得實際預報。正常啟動不會自動載入合成資料；本圖只驗證解析、表格及雙軸圖。資料表列出區間、降雨機率與描述，未提供的時段留空。"),
+("06 / 國道車流","3.png","此次實際連線回應；狀態列記錄取得及來源時間。","排行圖呈現篩選結果中車流最高的 12 個偵測器。表格顯示道路、方向、里程、輛/分、車道均速與偵測器狀態。","道路選單及編號／里程搜尋可篩選來源資料。偵測器異常時，車流及速度顯示未知；任一車種 Volume 缺失時，合計亦為未知。速度為有效車道的算術平均。"),
+("07 / 臺南停車場","4.png","此次實際連線回應；含來源偏舊的個別場站。","行政區選單、名稱／地址搜尋、有剩餘車位勾選可快速縮小範圍。排行圖顯示一般小型車剩餘格位；資料表包含地址與收費方式。","圖中選取兩列，示範匯出部分資料。每筆依 update_time 判斷時效。負值表示未知，合法的 0 表示沒有剩餘車位；整體摘要的格數包含篩選結果中有效但可能偏舊的數值。")
+]
+for title,file,caption,body,detail in screens:
+    y=base(title)
+    img=ImageReader(str(DOCS/"screenshots"/file)); iw,ih=img.getSize()
+    width=W-60; height=width*ih/iw
+    c.drawImage(img,30,y-height,width,height)
+    y-=height+17
+    y=para(caption,y,10)
+    y=section("功能說明",body,y)
+    y=section("操作與資料注意事項",detail,y)
+    end()
+
+y=base("08 / 選取資料存檔")
+for title,text in [
+("操作步驟","1. 在任一資料分頁完成篩選。\n2. 按住 Ctrl 選取不連續列，或 Shift 選取連續列。\n3. 按「匯出選取列 CSV / JSON」。\n4. 在檔案對話框選擇格式及路徑，完成後查看狀態列筆數。"),
+("CSV","使用 UTF-8 BOM，Excel 可顯示繁體中文。所有欄位以雙引號包覆；欄位內的引號加倍。未知數值保留空欄位。每列附 Source、Mode、RetrievedAt。"),
+("JSON","附 Source、Mode、RetrievedAt、ExportedAt、Count 與 Rows。數值缺失為 null，便於後續程式辨識未知與零的差異。"),
+("實際匯出範例","docs/export-examples/selected-parking.csv\ndocs/export-examples/selected-parking.json\n範例包含海安路地下停車場與東光路地下停車場兩筆實際來源資料。檔案紀錄當時取得時間，不能作為稍後的即時車位保證。"),
+("PNG 畫面","「儲存畫面 PNG」將目前資料分頁完整輸出。設定頁包含金鑰欄位，因此不允許從該頁截圖。四張報告原始截圖保存在 docs/screenshots/。")]:
+    y=section(title,text,y)
+end()
+
+y=base("09 / 驗證與已知限制")
+for title,text in [
+("建置與自動檢查","主程式 Debug / Release 建置成功，0 警告、0 錯誤。測試程式本次 24 項通過，含實際臺南 JSON 及國道 XML。乾淨 clone 沒有 tmp 回應檔時，執行 22 項離線檢查。"),
+("重點測試","空白／負值哨兵、合法零、NaN、臺灣時間、過期提示、環境部 records 包裝、API 錯誤物件、CWA 時段配對、XML namespace、異常 VD、CSV 引號／換行、公式樣式文字、UTF-8 BOM、只匯出兩筆及列身分一致性。"),
+("實際畫面測試","透過 WPF 本身啟動、佈局及 RenderTargetBitmap 輸出，不是手繪 UI 模型。截圖模式額外檢查臺南縣市篩選、海安關鍵字篩選與選取列輸出，執行正常結束。"),
+("尚未完成的外部驗證","環境部既有／共用金鑰碰到每日額度限制，需使用者填個人金鑰再驗證。氣象署未提供授權碼，因此尚未完成實際 API 授權連線，僅有官方欄位格式的合成測試。"),
+("套件檢查限制","測試專案還原曾顯示 NU1900，表示 NuGet 弱點清單連線失敗。這不影響 24 項功能檢查，但不代表已完成第三方套件弱點稽核。"),
+("後續擴充","可增加臺南市區車流、地圖底圖、長期歷史趨勢與收藏場站。本版沒有將即時快照推論為空污與車流的因果關係，也未實作以上延伸功能。")]:
+    y=section(title,text,y)
+end()
+
+y=base("10 / 安裝、重現與繳交")
+for title,text in [
+("執行環境","Windows 10 / 11、.NET 8 SDK；若只執行發佈資料夾，需要 .NET 8 Desktop Runtime。Visual Studio 可直接開啟 2026_WpfApp6.csproj。"),
+("下載與啟動","git clone --branch ver2 https://github.com/Tylerli543/2026_WpfApp6.git\ncd 2026_WpfApp6\ndotnet restore 2026_WpfApp6.csproj\ndotnet run --project 2026_WpfApp6.csproj"),
+("設定金鑰","環境部：https://data.moenv.gov.tw/\n氣象署：https://opendata.cwa.gov.tw/\n在程式設定頁貼上個人金鑰後按「套用並更新」。金鑰僅保留在記憶體；不需要將金鑰放入 GitHub 或聊天訊息。"),
+("測試與發佈","dotnet run --project tests/CityLens.Tests.csproj\ndotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app\n快取：%LOCALAPPDATA%/CityLensVer2/"),
+("繳交清單","GitHub ver2 分支完整原始碼；本報告 PDF；程式碼全文 PDF；四個分頁 PNG；CSV／JSON 匯出範例。請在課程要求欄位補姓名、學號及班級，並以自己的金鑰完成空品與天氣實際連線確認。"),
+("文件與官方參考","README.md 為完整操作說明，tools/build_report.py 為報告重建原始碼。\n氣象署格式文件：https://opendata.cwa.gov.tw/opendatadoc/Forecast/F-D0047-001_093.pdf\nOxyPlot：https://github.com/oxyplot/oxyplot")]:
+    y=section(title,text,y)
+end()
+c.save()
+
+# Source appendix: all application code, project configuration, tests and report generator.
+files=["2026_WpfApp6.csproj","2026_WpfApp6.slnx","App.xaml","App.xaml.cs","Properties/AssemblyInfo.cs",
+       "Models/DashboardModels.cs","Services/DataParser.cs","Services/OpenDataService.cs",
+       "Services/ExportService.cs","MainWindow.xaml","MainWindow.xaml.cs",
+       "tests/CityLens.Tests.csproj","tests/Program.cs","tools/build_report.py"]
+s=canvas.Canvas(str(DOCS/"CityLens-ver2-source.pdf"),pagesize=A4)
+s.setTitle("CityLens ver2 - 完整程式碼附錄"); s.setAuthor("Tylerli543")
+page_num=0
+def source_page(name):
+    global page_num
+    page_num+=1
+    s.setFillColor(HexColor(INK));s.setFont("JhengHeiBold",12);s.drawString(36,H-35,"CityLens ver2 / 完整程式碼")
+    s.setFont("JhengHei",9);s.drawString(36,H-53,name)
+    s.setFillColor(HexColor(MUTED));s.setFont("JhengHei",8);s.drawRightString(W-36,22,str(page_num))
+    s.setFillColor(HexColor(INK));s.setFont("JhengHei",7.1)
+    return H-73
+def wrapped(text,width):
+    out=[];part=""
+    for ch in text:
+        if pdfmetrics.stringWidth(part+ch,"JhengHei",7.1)>width:
+            out.append(part);part="    "+ch
+        else:part+=ch
+    out.append(part)
+    return out
+for name in files:
+    y=source_page(name)
+    for number,line in enumerate((ROOT/name).read_text(encoding="utf-8-sig").splitlines(),1):
+        for part in wrapped(f"{number:04}  "+line.expandtabs(4),W-72):
+            if y<42:
+                s.showPage();y=source_page(name+" (續)")
+            s.drawString(36,y,part);y-=10.5
+    s.showPage()
+s.save()
+print("Report pages:",page,"Source appendix pages:",page_num)

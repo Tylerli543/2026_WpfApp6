@@ -1,0 +1,47 @@
+using System.Text;
+using System.Text.Json;
+using _2026_WpfApp6.Models;
+using _2026_WpfApp6.Services;
+
+int count = 0;
+void Check(bool condition, string name) { if (!condition) throw new Exception("FAIL " + name); Console.WriteLine("PASS " + name); count++; }
+var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../"));
+Check(DataParser.Number("") == null && DataParser.Number("-99") == null, "Missing / negative sentinel is not zero");
+Check(DataParser.Number("0") == 0 && DataParser.Number("3.5") == 3.5, "Zero and decimals retained");
+Check(DataParser.Number("NaN") == null && DataParser.Number("Infinity") == null, "Non-finite values excluded");
+Check(DataTime.Parse("2026-12-27 23:50:00")?.Offset == TimeSpan.FromHours(8), "Taiwan timezone for offset-free dates");
+Check(DataTime.Freshness("2000-01-01", TimeSpan.FromMinutes(30)) == "來源資料偏舊", "Old records flagged");
+Check(DataTime.Freshness("bad date", TimeSpan.FromMinutes(30)) == "時間未知", "Unknown time not marked fresh");
+var oldAir = DataParser.Air(File.ReadAllText(Path.Combine(root, "data.json")));
+Check(oldAir.Count > 50, "Existing ver1 air snapshot remains compatible");
+var air = DataParser.Air("{\"records\":[{\"sitename\":\"A\",\"pm2.5\":\"-\",\"aqi\":12},{\"sitename\":\"B\",\"pm2.5\":\"0\"}]}");
+Check(air[0].Pm25 == null && air[1].Pm25 == 0 && air[0].Aqi == 12, "AQI records envelope / number and string handling");
+bool rejected = false; try { DataParser.Air("{\"error\":\"quota\"}"); } catch (InvalidDataException) { rejected = true; }
+Check(rejected, "Quota/error object cannot become successful empty data");
+var parking = DataParser.Parking("{\"data\":[{\"name\":\"A,停車場\",\"car\":-1,\"car_total\":30},{\"name\":\"B\",\"car\":0}]}");
+Check(parking[0].Available == null && parking[1].Available == 0, "Unavailable parking distinguished from full parking");
+var weather = DataParser.Weather(File.ReadAllText(Path.Combine(root, "samples/weather-fixture.json")));
+Check(weather.Count == 14 && weather[0].Temperature == 22 && weather[0].Humidity == 75, "Current CWA schema parses 12-hour temperature/humidity");
+Check(weather[7].Rain == null, "Unpublished rain forecast remains null");
+Check(weather[0].Start.Offset == TimeSpan.FromHours(8), "Weather retains Taiwan timezone");
+var metadata = "<VDList xmlns='urn:test'><VD><VDID>A</VDID><RoadName>國道1號</RoadName><LocationMile>1K</LocationMile><DetectionLink><RoadDirection>N</RoadDirection></DetectionLink></VD></VDList>";
+var live = "<VDLiveList xmlns='urn:test'><VDLive><VDID>A</VDID><Status>0</Status><LinkFlows><Lane><Speed>60</Speed><Vehicle><Volume>4</Volume></Vehicle><Vehicle><Volume>2</Volume></Vehicle></Lane><Lane><Speed>80</Speed><Vehicle><Volume>3</Volume></Vehicle></Lane></LinkFlows></VDLive></VDLiveList>";
+var traffic = DataParser.Traffic(live, metadata)[0];
+Check(traffic.Volume == 9 && traffic.Speed == 70 && traffic.Road == "國道1號", "Namespace XML / join / vehicle sum / lane mean");
+Check(DataParser.Traffic(live.Replace("<Status>0", "<Status>1"), metadata)[0].Volume == null, "Faulty detector excluded");
+Check(DataParser.Traffic(live.Replace("<Volume>4", "<Volume>-99"), metadata)[0].Volume == null, "Partial invalid vehicle totals excluded");
+Check(ExportService.CsvCell("A,\"B\"\nC") == "\"A,\"\"B\"\"\nC\"", "CSV comma quote newline escaping");
+Check(ExportService.CsvCell("=1+1").StartsWith("\"'="), "CSV formula-like content neutralized");
+var output = Path.Combine(root, "tmp", "tests"); Directory.CreateDirectory(output);
+var selected = new List<object> { oldAir[0], oldAir[2] };
+var csv = Path.Combine(output, "selection.csv"); var json = Path.Combine(output, "selection.json");
+ExportService.Write(csv, selected, OpenDataService.AirSource, "test snapshot", DateTimeOffset.Now);
+ExportService.Write(json, selected, OpenDataService.AirSource, "test snapshot", DateTimeOffset.Now);
+Check(File.ReadAllBytes(csv).Take(3).SequenceEqual(new byte[] { 239, 187, 191 }), "CSV UTF-8 BOM for Excel");
+using var doc = JsonDocument.Parse(File.ReadAllText(json));
+Check(doc.RootElement.GetProperty("Count").GetInt32() == 2 && doc.RootElement.GetProperty("Rows").GetArrayLength() == 2, "Only two selected rows exported");
+Check(doc.RootElement.GetProperty("Rows")[1].GetProperty("Station").GetString() == oldAir[2].Station, "Selected row identity retained");
+Check(doc.RootElement.GetProperty("Mode").GetString() == "test snapshot", "Export includes source mode provenance");
+if (File.Exists(Path.Combine(root, "tmp/tainan.json"))) Check(DataParser.Parking(File.ReadAllText(Path.Combine(root, "tmp/tainan.json"))).Count > 100, "Actual Tainan government response");
+if (File.Exists(Path.Combine(root, "tmp/vdlive.xml"))) Check(DataParser.Traffic(File.ReadAllText(Path.Combine(root, "tmp/vdlive.xml")), File.ReadAllText(Path.Combine(root, "tmp/vd.xml"))).Count > 100, "Actual freeway XML responses");
+Console.WriteLine($"All {count} checks passed.");

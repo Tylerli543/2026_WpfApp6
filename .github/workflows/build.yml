@@ -1,0 +1,16 @@
+name: Build and verify WPF
+on:
+  push:
+    branches: [ver2]
+  pull_request:
+    branches: [ver2]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build 2026_WpfApp6.csproj --configuration Release
+      - run: dotnet run --project tests/CityLens.Tests.csproj --configuration Release
