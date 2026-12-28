@@ -1,9 +1,9 @@
 name: Build and verify WPF
 on:
   push:
-    branches: [ver2, ver3, ver4]
+    branches: [ver2, ver3, ver4, ver5]
   pull_request:
-    branches: [ver2, ver3, ver4]
+    branches: [ver2, ver3, ver4, ver5]
 jobs:
   build:
     runs-on: windows-latest

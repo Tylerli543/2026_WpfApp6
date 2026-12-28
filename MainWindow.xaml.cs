@@ -279,7 +279,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver4");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver5");
         Directory.CreateDirectory(folder);
         AirCounty.SelectedItem = "臺南市";
         if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
@@ -310,6 +310,14 @@ public partial class MainWindow : Window
             var first=mapRows.FirstOrDefault(r=>r.Located)??mapRows[0];
             MapGrid.SelectedItem=first;
             if(MapDetail.Text != first.Details) throw new InvalidOperationException("詳細資料未連動");
+            if(first.Located) {
+                if(!MapView.ShowStreet(first) || MapView.ZoomLevel!=17) throw new InvalidOperationException("街道定位縮放失敗");
+                MapView.ZoomBy(20);
+                if(MapView.ZoomLevel!=19) throw new InvalidOperationException("縮放上限失敗");
+                MapView.ZoomBy(-30);
+                if(MapView.ZoomLevel!=5) throw new InvalidOperationException("縮放下限失敗");
+                MapView.Reset();
+            }
             if(layer==3) MapView.FitRows();
             await Task.Delay(200);
             SaveScreenshot(Path.Combine(folder,$"map-{layer}.png"));
@@ -340,6 +348,7 @@ public partial class MainWindow : Window
         displayReady=true;ApplyDisplay();SaveDisplay();
         var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
-        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: four map layers, detail selection and per-layer export; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.");
+        if(MapView.LoadedTileCount!=0) throw new InvalidOperationException("自動測試不應下載道路圖磚");
+        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.");
     }
 }

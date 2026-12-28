@@ -17,6 +17,7 @@ public static class MapData
 {
     public const string Unknown = "#8995A3";
     public static string N(double? value) => value?.ToString("0.#",CultureInfo.InvariantCulture) ?? "未知";
+    static string Coordinate(double? value) => value?.ToString("0.000000",CultureInfo.InvariantCulture) ?? "未知";
     static string Text(string value) => string.IsNullOrWhiteSpace(value) ? "來源未提供" : value;
     public static string Title(MapLayer layer) => layer switch {
         MapLayer.Weather => "縣市天氣預報 · 平均溫度 °C", MapLayer.Traffic => "國道車流 · 色彩依車道均速 km/h",
@@ -40,7 +41,7 @@ public static class MapData
     static MapMarker Marker<T>(Snapshot<T> s,string id,string group,string name,double? value,string unit,
         double? lon,double? lat,string published,string detail,MapLayer layer,double? colorValue) =>
         new(id,group,name,value,unit,lon,lat,published,
-            detail+$"\n來源模式：{s.Mode}\n取得：{s.Retrieved:yyyy/MM/dd HH:mm zzz}\n資料來源：{s.Source}\n座標：{N(lon)}, {N(lat)}",
+            detail+$"\n來源模式：{s.Mode}\n取得：{s.Retrieved:yyyy/MM/dd HH:mm zzz}\n資料來源：{s.Source}\n座標：{Coordinate(lon)}, {Coordinate(lat)}",
             Color(layer,colorValue),s.Source,s.Mode,s.Retrieved);
     public static List<MapMarker> Air(Snapshot<AirRow>? s) => s?.Rows.Select(r=>Marker(s,
         $"air:{r.County}:{r.Station}",r.County,r.Station,r.Pm25,"μg/m³",r.Longitude,r.Latitude,r.Published,

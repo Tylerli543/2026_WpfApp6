@@ -4,125 +4,215 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using _2026_WpfApp6.Services;
 
 namespace _2026_WpfApp6;
-
-// Geographic coordinates are projected with longitude compressed at latitude 24 degrees.
-// Natural Earth coastline is an overview, not a navigation/administrative-boundary map.
 public sealed class TaiwanMap : FrameworkElement
 {
-    readonly List<List<Point>> rings = new();
-    readonly List<(Point Point, MapMarker Row)> hits = new();
-    List<MapMarker> rows = new();
+    readonly List<List<Point>> rings=new();
+    readonly List<(Point Point,MapMarker Row)> hits=new();
+    record TileImage(BitmapSource Bitmap,bool Stale,DateTimeOffset Loaded);
+    readonly Dictionary<string,TileImage> images=new();
+    readonly StreetTileCache tileCache=new();
+    readonly DispatcherTimer debounce=new(){Interval=TimeSpan.FromMilliseconds(220)};
+    CancellationTokenSource? request;
+    List<MapMarker> rows=new();
     MapLayer layer;
-    double zoom = 1;
-    Vector pan;
-    Point down, last;
-    bool dragging;
+    int zoom=7,generation;
+    double centerLon=120.2,centerLat=24.1;
+    Point down,last;
+    bool dragging,closed;
     string? selected;
+    bool streetsEnabled=true;
+    string tileStatus="道路底圖：等待載入";
+    readonly bool captureMode=Environment.GetCommandLineArgs().Contains("--capture-report");
     public event Action<MapMarker>? MarkerSelected;
-    public TaiwanMap()
-    {
-        ClipToBounds = true;
-        Cursor = Cursors.Hand;
+    public bool StreetsEnabled {get=>streetsEnabled;set{streetsEnabled=value;images.Clear();ViewChanged();}}
+    public int ZoomLevel=>zoom;
+    public int LoadedTileCount=>images.Count;
+    public string TileStatus=>tileStatus;
+    Point ScreenCenter=>new(ActualWidth/2,(ActualHeight-20)/2);
+    public TaiwanMap() {
+        ClipToBounds=true;Cursor=Cursors.Hand;
         try {
-            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Assets","taiwan.geojson")));
+            using var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Assets","taiwan.geojson")));
             foreach(var feature in doc.RootElement.GetProperty("features").EnumerateArray()) {
-                var geometry = feature.GetProperty("geometry");
-                var coordinates = geometry.GetProperty("coordinates");
-                if (geometry.GetProperty("type").GetString() == "MultiPolygon")
-                    foreach(var polygon in coordinates.EnumerateArray()) ReadPolygon(polygon);
-                else ReadPolygon(coordinates);
+                var g=feature.GetProperty("geometry");var coords=g.GetProperty("coordinates");
+                if(g.GetProperty("type").GetString()=="MultiPolygon") foreach(var polygon in coords.EnumerateArray()) ReadPolygon(polygon);
+                else ReadPolygon(coords);
             }
-        } catch (Exception ex) when (ex is IOException or JsonException) { ToolTip = "底圖讀取失敗："+ex.Message; }
-        MouseWheel += (_, e) => {
-            var point=e.GetPosition(this); var old=zoom;
-            zoom=Math.Clamp(zoom*(e.Delta>0?1.2:1/1.2),1,100);
-            var center=new Point(ActualWidth/2,ActualHeight/2);
-            pan=(point-center)-(point-center-pan)*(zoom/old);
-            if(zoom==1) pan=new Vector();
-            InvalidateVisual();e.Handled=true;
+        } catch(Exception ex) when(ex is IOException or JsonException){tileStatus="輪廓載入失敗";}
+        debounce.Tick+=async(_,_)=>{debounce.Stop();await LoadVisibleTiles();};
+        Loaded+=(_,_)=>{Reset();ViewChanged();};
+        IsVisibleChanged+=(_,_)=>{if(IsVisible)ViewChanged();else{debounce.Stop();request?.Cancel();}};
+        Unloaded+=(_,_)=>{debounce.Stop();request?.Cancel();};
+        SizeChanged+=(_,_)=>ViewChanged();
+        MouseWheel+=(_,e)=>{ZoomAt(e.Delta>0?1:-1,e.GetPosition(this));e.Handled=true;};
+        MouseLeftButtonDown+=(_,e)=>{
+            down=last=e.GetPosition(this);if(down.Y<48||down.Y>ActualHeight-68)return;
+            dragging=true;request?.Cancel();debounce.Stop();CaptureMouse();e.Handled=true;
         };
-        MouseLeftButtonDown += (_, e) => {down=last=e.GetPosition(this);dragging=true;CaptureMouse();e.Handled=true;};
-        MouseMove += (_, e) => {if(dragging){var pos=e.GetPosition(this);pan+=pos-last;last=pos;InvalidateVisual();}};
-        MouseLeftButtonUp += (_, e) => {
-            if(!dragging)return; dragging=false;ReleaseMouseCapture();
+        MouseMove+=(_,e)=>{if(dragging){
+            var pos=e.GetPosition(this);var center=WebMercator.Project(centerLon,centerLat,zoom);
+            SetCenter(center.X-(pos.X-last.X),center.Y-(pos.Y-last.Y));last=pos;InvalidateVisual();
+        }};
+        MouseLeftButtonUp+=(_,e)=>{
+            if(!dragging)return;dragging=false;ReleaseMouseCapture();
             var pos=e.GetPosition(this);
-            if((pos-down).Length<5 && pos.Y>48 && pos.Y<ActualHeight-52) {
+            if((pos-down).Length<5 && pos.Y>48 && pos.Y<ActualHeight-68) {
                 var close=hits.Where(h=>(h.Point-pos).Length<14).OrderBy(h=>(h.Point-pos).Length).ToList();
                 var closest=close.FirstOrDefault();
-                if(close.Count>1 && close[0].Row.Id==selected) closest=close[1];
-                if(closest.Row!=null && (closest.Point-pos).Length<14){selected=closest.Row.Id;MarkerSelected?.Invoke(closest.Row);InvalidateVisual();}
+                if(close.Count>1 && closest.Row.Id==selected) closest=close[1];
+                if(closest.Row!=null){selected=closest.Row.Id;MarkerSelected?.Invoke(closest.Row);}
             }
+            ViewChanged();
         };
-        LostMouseCapture += (_,_)=>dragging=false;
-        SizeChanged += (_,_)=>InvalidateVisual();
+        LostMouseCapture+=(_,_)=>{if(dragging){dragging=false;ViewChanged();}};
     }
-    void ReadPolygon(JsonElement polygon) {
-        foreach(var ring in polygon.EnumerateArray())
-            rings.Add(ring.EnumerateArray().Select(p=>new Point(p[0].GetDouble(),p[1].GetDouble())).ToList());
+    public void Close(){closed=true;debounce.Stop();request?.Cancel();tileCache.Dispose();}
+    void ReadPolygon(JsonElement polygon){
+        foreach(var ring in polygon.EnumerateArray())rings.Add(ring.EnumerateArray().Select(p=>new Point(p[0].GetDouble(),p[1].GetDouble())).ToList());
     }
-    public void SetRows(IEnumerable<MapMarker> values, MapLayer selectedLayer){rows=values.ToList();layer=selectedLayer;InvalidateVisual();}
-    public void Reset(){zoom=1;pan=new Vector();InvalidateVisual();}
-    public void SelectStation(string? station){selected=station;InvalidateVisual();}
-    Point Project(double lon,double lat) {
-        double scale=Math.Max(1,Math.Min((ActualWidth-55)/4.7,(ActualHeight-100)/5.2))*zoom;
-        return new Point(ActualWidth/2+(lon-120.1)*0.914*scale+pan.X,ActualHeight/2-(lat-24.15)*scale+pan.Y);
+    public void SetRows(IEnumerable<MapMarker> values,MapLayer selectedLayer){rows=values.ToList();layer=selectedLayer;InvalidateVisual();}
+    public void SelectStation(string? id){selected=id;InvalidateVisual();}
+    public void Reset(){
+        centerLon=120.2;centerLat=24.1;
+        zoom=ActualHeight<500?6:7;ViewChanged();
     }
-    public void FitRows() {
-        var points=rows.Where(r=>r.Located).ToList();
-        Reset(); if(points.Count==0)return;
-        double lon=(points.Min(r=>r.Longitude!.Value)+points.Max(r=>r.Longitude!.Value))/2;
-        double lat=(points.Min(r=>r.Latitude!.Value)+points.Max(r=>r.Latitude!.Value))/2;
-        var a=Project(points.Min(r=>r.Longitude!.Value),points.Min(r=>r.Latitude!.Value));
-        var b=Project(points.Max(r=>r.Longitude!.Value),points.Max(r=>r.Latitude!.Value));
-        zoom=Math.Clamp(Math.Min((ActualWidth-90)/Math.Max(20,Math.Abs(a.X-b.X)),(ActualHeight-160)/Math.Max(20,Math.Abs(a.Y-b.Y))),1,100);
-        pan=new Point(ActualWidth/2,ActualHeight/2)-Project(lon,lat);InvalidateVisual();
+    void SetCenter(double x,double y){
+        var p=WebMercator.Unproject(x,y,zoom);
+        centerLon=Math.Clamp(p.Longitude,-179.99,179.99);centerLat=Math.Clamp(p.Latitude,-85,85);
     }
-    public void Focus(MapMarker marker) {
+    Point Project(double lon,double lat){
+        var p=WebMercator.Project(lon,lat,zoom);var c=WebMercator.Project(centerLon,centerLat,zoom);
+        return new Point(p.X-c.X+ScreenCenter.X,p.Y-c.Y+ScreenCenter.Y);
+    }
+    public void ZoomBy(int delta)=>ZoomAt(delta,ScreenCenter);
+    void ZoomAt(int delta,Point anchor){
+        int next=Math.Clamp(zoom+delta,5,19);if(next==zoom)return;
+        var old=WebMercator.Project(centerLon,centerLat,zoom);
+        double factor=Math.Pow(2,next-zoom);
+        zoom=next;
+        SetCenter((old.X+anchor.X-ScreenCenter.X)*factor-anchor.X+ScreenCenter.X,(old.Y+anchor.Y-ScreenCenter.Y)*factor-anchor.Y+ScreenCenter.Y);
+        ViewChanged();
+    }
+    public void FitRows(){
+        var pts=rows.Where(r=>r.Located).Select(r=>WebMercator.Project(r.Longitude!.Value,r.Latitude!.Value,0)).ToList();
+        if(pts.Count==0){Reset();return;}
+        double x=(pts.Min(p=>p.X)+pts.Max(p=>p.X))/2,y=(pts.Min(p=>p.Y)+pts.Max(p=>p.Y))/2;
+        double scale=Math.Min(Math.Max(100,ActualWidth-80)/Math.Max(0.002,pts.Max(p=>p.X)-pts.Min(p=>p.X)),Math.Max(100,ActualHeight-190)/Math.Max(0.002,pts.Max(p=>p.Y)-pts.Min(p=>p.Y)));
+        zoom=Math.Clamp((int)Math.Floor(Math.Log2(scale)),5,17);
+        SetCenter(x*Math.Pow(2,zoom),y*Math.Pow(2,zoom));ViewChanged();
+    }
+    public void Focus(MapMarker marker){
         selected=marker.Id;
-        if(marker.Located) {
-            var point=Project(marker.Longitude!.Value,marker.Latitude!.Value);
-            if(point.X<20 || point.X>ActualWidth-20 || point.Y<65 || point.Y>ActualHeight-65)
-                pan+=new Point(ActualWidth/2,ActualHeight/2)-point;
+        if(marker.Located){
+            var p=Project(marker.Longitude!.Value,marker.Latitude!.Value);
+            if(p.X<20||p.X>ActualWidth-20||p.Y<65||p.Y>ActualHeight-85){centerLon=marker.Longitude.Value;centerLat=marker.Latitude.Value;ViewChanged();}
         }
         InvalidateVisual();
     }
-    void Text(DrawingContext dc,string text,Point p,Brush color,double size=12) =>
-        dc.DrawText(new FormattedText(text,CultureInfo.GetCultureInfo("zh-TW"),FlowDirection.LeftToRight,
-            new Typeface("Microsoft JhengHei"),size,color,VisualTreeHelper.GetDpi(this).PixelsPerDip),p);
-    protected override void OnRender(DrawingContext dc)
-    {
+    public bool ShowStreet(MapMarker? marker){
+        if(marker?.Located!=true)return false;
+        selected=marker.Id;centerLon=marker.Longitude!.Value;centerLat=marker.Latitude!.Value;zoom=17;ViewChanged();return true;
+    }
+    record VisibleTile(int Z,int X,int Y,double Left,double Top){public string Key=>$"{Z}-{X}-{Y}";}
+    List<VisibleTile> VisibleTiles(){
+        var list=new List<VisibleTile>();if(ActualWidth<1||ActualHeight<120)return list;
+        var c=WebMercator.Project(centerLon,centerLat,zoom);
+        double left=c.X-ScreenCenter.X,top=c.Y-ScreenCenter.Y;
+        int n=1<<zoom;
+        for(int y=Math.Max(0,(int)Math.Floor((top+48)/256));y<=Math.Min(n-1,(int)Math.Floor((top+ActualHeight-68)/256));y++)
+        for(int x=Math.Max(0,(int)Math.Floor(left/256));x<=Math.Min(n-1,(int)Math.Floor((left+ActualWidth)/256));x++)
+            list.Add(new(zoom,x,y,x*256-left,y*256-top));
+        return list;
+    }
+    void ViewChanged(){
+        if(closed)return;
+        generation++;request?.Cancel();debounce.Stop();
+        if(!streetsEnabled)tileStatus="輪廓模式 · 開啟道路底圖可查看街道名稱";
+        else if(captureMode)tileStatus="自動測試：停用道路下載（此畫面僅為輪廓）";
+        else if(IsVisible){tileStatus="道路底圖載入中…";debounce.Start();}
+        InvalidateVisual();
+    }
+    async Task LoadVisibleTiles(){
+        if(closed||!IsVisible||!streetsEnabled||captureMode)return;
+        int revision=generation;
+        request?.Dispose();request=new();var ct=request.Token;
+        var visible=VisibleTiles();
+        // Bound memory without preloading. Disk cache is retained at least seven days.
+        if(images.Count>192){var keys=visible.Select(t=>t.Key).ToHashSet();foreach(var k in images.Keys.Where(k=>!keys.Contains(k)).ToList())images.Remove(k);}
+        int errors=0,stale=0;
+        try{
+            await Task.WhenAll(visible.Select(async t=>{
+                if(images.TryGetValue(t.Key,out var existing) && existing.Loaded>DateTimeOffset.UtcNow.AddDays(-7)) {
+                    if(existing.Stale){stale++;errors++;}return;
+                }
+                var result=await tileCache.Get(t.Z,t.X,t.Y,ct);
+                if(ct.IsCancellationRequested||closed||revision!=generation)return;
+                if(result.Stale)stale++;
+                if(result.Error!=null)errors++;
+                if(result.Bytes!=null){
+                    try{
+                        using var stream=new MemoryStream(result.Bytes);
+                        var bitmap=new BitmapImage();bitmap.BeginInit();bitmap.CacheOption=BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();
+                        images[t.Key]=new(bitmap,result.Stale,DateTimeOffset.UtcNow);
+                    }catch(Exception ex) when(ex is IOException or FormatException or NotSupportedException or System.Runtime.InteropServices.COMException){errors++;}
+                }
+                InvalidateVisual();
+            }));
+            if(revision==generation){
+                int loaded=visible.Count(t=>images.ContainsKey(t.Key));
+                tileStatus=errors>0?$"道路底圖部分不可用（{loaded}/{visible.Count}；舊快取 {stale}）· 可重試":$"道路底圖已載入 · z{zoom} · 放大可見街道名稱";
+                InvalidateVisual();
+            }
+        }catch(OperationCanceledException){}
+    }
+    public void RetryTiles(){images.Clear();ViewChanged();}
+    void Text(DrawingContext dc,string text,Point p,Brush color,double size=12)=>
+        dc.DrawText(new FormattedText(text,CultureInfo.GetCultureInfo("zh-TW"),FlowDirection.LeftToRight,new Typeface("Microsoft JhengHei"),size,color,VisualTreeHelper.GetDpi(this).PixelsPerDip),p);
+    protected override void OnRender(DrawingContext dc){
         base.OnRender(dc);
         dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(230,242,248)),null,new Rect(RenderSize));
-        foreach(var ring in rings) {
+        dc.PushClip(new RectangleGeometry(new Rect(0,48,ActualWidth,Math.Max(0,ActualHeight-116))));
+        foreach(var ring in rings){
             if(ring.Count<3)continue;
             var geometry=new StreamGeometry();
             using(var g=geometry.Open()){g.BeginFigure(Project(ring[0].X,ring[0].Y),true,true);g.PolyLineTo(ring.Skip(1).Select(p=>Project(p.X,p.Y)).ToArray(),true,false);}
             dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(248,250,241)),new Pen(Brushes.SlateGray,0.7),geometry);
         }
-        foreach(var label in new[]{("臺北",121.56,25.1),("臺中",120.67,24.15),("臺南",120.2,23.0),("高雄",120.3,22.63),("花蓮",121.60,23.99),("臺東",121.15,22.75),("澎湖",119.57,23.57),("金門",118.32,24.43),("馬祖",119.95,26.16)})
-            Text(dc,label.Item1,Project(label.Item2,label.Item3)+new Vector(10,-18),Brushes.DarkSlateGray);
+        if(streetsEnabled)foreach(var tile in VisibleTiles())if(images.TryGetValue(tile.Key,out var image))dc.DrawImage(image.Bitmap,new Rect(tile.Left,tile.Top,256,256));
         hits.Clear();
-        foreach(var row in rows.Where(r=>r.Located).OrderBy(r=>r.Id==selected)) {
+        foreach(var row in rows.Where(r=>r.Located).OrderBy(r=>r.Id==selected)){
             var p=Project(row.Longitude!.Value,row.Latitude!.Value);
-            if(p.X<0 || p.X>ActualWidth || p.Y<48 || p.Y>ActualHeight-52) continue;
-            dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(row.Color)),new Pen(row.Id==selected?Brushes.Black:Brushes.White,row.Id==selected?3:1.3),p,layer==MapLayer.Traffic?4:6,layer==MapLayer.Traffic?4:6);
+            if(p.X<0||p.X>ActualWidth||p.Y<48||p.Y>ActualHeight-68)continue;
+            double radius=row.Id==selected?8:layer==MapLayer.Traffic?4:6;
+            dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(row.Color)),new Pen(row.Id==selected?Brushes.Black:Brushes.White,row.Id==selected?3:1.3),p,radius,radius);
             hits.Add((p,row));
+            if(row.Id==selected && zoom>=15){
+                var label=new Point(Math.Clamp(p.X+12,0,Math.Max(0,ActualWidth-230)),Math.Max(50,p.Y-25));
+                dc.DrawRectangle(Brushes.White,new Pen(Brushes.LightGray,1),new Rect(label.X-3,label.Y-2,Math.Min(230,ActualWidth),24));
+                Text(dc,row.Name.Length>18?row.Name[..18]+"…":row.Name,label,Brushes.Black,12);
+            }
         }
-        dc.DrawRectangle(new SolidColorBrush(Color.FromArgb(235,255,255,255)),null,new Rect(0,0,ActualWidth,48));
-        Text(dc,MapData.Title(layer),new Point(12,7),Brushes.DarkSlateGray,15);
-        Text(dc,rows.Count==0?"尚無符合資料：請更新來源、設定金鑰或調整篩選。":$"可定位 {rows.Count(r=>r.Located)} / {rows.Count} 筆 · 點選標記查看詳細資料",new Point(12,28),Brushes.SlateGray,11);
-        dc.DrawRectangle(Brushes.White,null,new Rect(0,Math.Max(0,ActualHeight-52),ActualWidth,52));
+        dc.Pop();
+        dc.DrawRectangle(Brushes.White,null,new Rect(0,0,ActualWidth,48));
+        Text(dc,MapData.Title(layer),new Point(12,6),Brushes.DarkSlateGray,15);
+        Text(dc,$"可定位 {rows.Count(r=>r.Located)} / {rows.Count} 筆 · z{zoom} · 點選標記查看詳細",new Point(12,28),Brushes.SlateGray,11);
+        dc.DrawRectangle(Brushes.White,null,new Rect(0,Math.Max(0,ActualHeight-68),ActualWidth,68));
         double x=12;
-        foreach(var entry in MapData.Legend(layer)) {
-            dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(entry.Color)),null,new Point(x+4,ActualHeight-34),4,4);
-            Text(dc,entry.Label,new Point(x+13,ActualHeight-42),Brushes.DarkSlateGray,10);x+=75;
+        foreach(var entry in MapData.Legend(layer)){
+            dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(entry.Color)),null,new Point(x+4,ActualHeight-53),4,4);
+            Text(dc,entry.Label,new Point(x+13,ActualHeight-61),Brushes.DarkSlateGray,10);x+=75;
         }
-        Text(dc,"Made with Natural Earth · 離島位置依來源，非導航用途",new Point(12,ActualHeight-20),Brushes.SlateGray,10);
+        Text(dc,tileStatus,new Point(12,ActualHeight-39),Brushes.SlateGray,10);
+        Text(dc,"© OpenStreetMap contributors · openstreetmap.org/copyright",new Point(12,ActualHeight-21),Brushes.DarkSlateGray,10);
     }
 }

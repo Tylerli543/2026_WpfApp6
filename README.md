@@ -1,18 +1,18 @@
-# CityLens 城市觀測站 — ver4
+# CityLens 城市觀測站 — ver5
 
-新增臺灣互動地圖、可拖曳分割版面與 DPI / 縮放設定。由 ver3 延伸；ver1、ver2、ver3 分支保留。
+由 ver4 升級為可縮放的 OpenStreetMap 道路底圖，放大可見街道名稱；保留四圖層、點選詳細資料、版面與 DPI 設定。舊分支保留。
 
 以 [ver1 AQI 範例](https://github.com/Tylerli543/2026_WpfApp6/tree/ver1) 為基礎的 WPF 期末專題。
 整合 **全臺 PM2.5 / AQI、縣市溫濕度預報、國道車流與臺南市停車資訊**。
 
-![臺南停車場畫面](docs/screenshots-ver4/4.png)
+![臺南停車場街道地圖](docs/screenshots-ver5/street-parking.png)
 
 ## 快速開始
 
 需要 Windows 10/11、.NET 8 SDK（或支援 .NET 8 WPF 的 Visual Studio）。
 
 ```powershell
-git clone --branch ver4 https://github.com/Tylerli543/2026_WpfApp6.git
+git clone --branch ver5 https://github.com/Tylerli543/2026_WpfApp6.git
 cd 2026_WpfApp6
 dotnet restore 2026_WpfApp6.csproj
 dotnet run --project 2026_WpfApp6.csproj
@@ -28,17 +28,17 @@ Visual Studio 可直接開啟 `2026_WpfApp6.csproj`；舊版 Visual Studio 若�
 
 ## 功能與作業要求
 
-| 作業要求 | ver4 實作 |
+| 作業要求 | ver5 實作 |
 |---|---|
 | 政府開放資料即時讀取 | 四個來源獨立非同步連線；手動更新、選用每 5 分鐘自動更新 |
 | 第三方元件 | OxyPlot.Wpf 2.2.0（MIT）橫條圖與雙軸折線圖 |
 | 選取部分資料存檔 | Ctrl/Shift 多列選取，匯出 UTF-8 BOM CSV 或含來源資訊的 JSON |
 | 自行擴增 | 縣市、行政區、道路篩選與搜尋；空品地區排行；溫濕度預報；車流與停車排行 |
 | 完整程式碼 | MainWindow、Models、Services、tests 與建置專案 |
-| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver4-report.pdf)、[程式碼附錄](docs/CityLens-ver4-source.pdf)、[原始截圖](docs/screenshots-ver4/) |
+| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver5-report.pdf)、[程式碼附錄](docs/CityLens-ver5-source.pdf)、[原始截圖](docs/screenshots-ver5/) |
 
 資料表保留全部篩選結果；排行圖顯示最高 12 筆，圖表可縮放。縣市圖使用目前篩選資料的測站算術平均，
-另提供 Natural Earth 海岸輪廓測站地圖（非行政區邊界），也不將站點平均視為人口加權暴露量。AQI 與 PM2.5 保持分開單位。
+另提供 OpenStreetMap 道路底圖與 Natural Earth 離線海岸輪廓，也不將站點平均視為人口加權暴露量。AQI 與 PM2.5 保持分開單位。
 
 ## 資料來源
 
@@ -63,7 +63,7 @@ API URL 與解析程式集中在 `Services/OpenDataService.cs`、`Services/DataP
 - 停車是「一般小型車」剩餘格位，未合併身障、婦幼、機車格位。費率與營業時間空白代表來源未提供，非免費或全天營業。
 - 空品逾 3 小時、國道逾 10 分鐘、停車逾 30 分鐘標為偏舊；門檻是本專題自訂提示。資料可能在一次下載中同時包含新舊紀錄。
 - 更新失敗保留上次畫面並標示失敗；不自動將快取冒充即時資料。
-- 快取位於 `%LOCALAPPDATA%/CityLensVer2/`，不含金鑰。需手動點擊載入。
+- 快取位於 `%LOCALAPPDATA%/CityLensVer2/`，不含金鑰。政府資料快取需手動點擊載入；道路圖磚依有效期限自動重用。
 - CSV 每個欄位加引號並跳脫引號／換行，公式樣式外部文字加前置單引號。
 
 ## 匯出與截圖
@@ -86,8 +86,8 @@ dotnet run --project tests/CityLens.Tests.csproj
 dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 ```
 
-本次主程式編譯 0 警告、0 錯誤。測試工具完成 38 項檢查（含本機 tmp 的實際來源回應）；
-乾淨 clone 沒有 tmp 時執行 35 項離線檢查。測試還原曾出現 NU1900（NuGet 弱點清單連線失敗），不影響測試結果，亦不代表完成套件弱點稽核。
+本次主程式編譯 0 警告、0 錯誤。測試工具完成 54 項檢查（含本機 tmp 的實際來源回應）；
+乾淨 clone 沒有 tmp 時執行 51 項離線檢查。測試還原曾出現 NU1900（NuGet 弱點清單連線失敗），不影響測試結果，亦不代表完成套件弱點稽核。
 
 **實際連線狀態：** 國道與臺南停車已成功。環境部 ver1 既有與政府共用金鑰均回傳每日額度限制，因此改為個人金鑰。
 天氣無個人授權碼，僅完成官方欄位格式的合成資料解析與畫面測試，尚未完成實際授權連線驗證。
@@ -108,15 +108,15 @@ dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 
 報告截圖重建：建置後在專案根目錄執行
 `bin/Debug/net8.0-windows/2026_WpfApp6.exe --capture-report`。
-此模式會在必要時載入標示為離線／合成的測試資料，保存截圖後結束；一般啟動不會自動載入合成天氣。
+此模式不下載道路圖磚，地圖截圖明示為輪廓模式；街道實際畫面需正常啟動後使用「儲存畫面 PNG」。此模式會在必要時載入標示為離線／合成的測試資料，保存截圖後結束；一般啟動不會自動載入合成天氣。
 
 ## 版本差異
 
-ver4 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
+ver5 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
 舊 LiveCharts 0.9.7 改為 OxyPlot 2.2.0；舊 AQIdata 類別改為可空數值的 AirRow。
 移除原程式內嵌金鑰，並以明確的離線模式取代無聲降級。
 
-## ver4 地圖、版面與 DPI 操作
+## 地圖、版面與 DPI 操作
 
 - 「臺灣資訊地圖」依真實測站經緯度呈現；點選圓點可選取右側資料列，表格選取也會標示地圖測站。右表可 Ctrl/Shift 複選並匯出。
 - 滾輪縮放、按住左鍵拖曳平移，「地圖全覽」恢復初始視角；地圖具有獨立分組與關鍵字篩選。資料來源模式／時間保留顯示，離線資料不標成即時。
@@ -126,14 +126,14 @@ ver4 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - 介面縮放提供 80 / 100 / 125 / 150 / 175 / 200%；空間不足時出現捲軸，不會改動 Windows 全域顯示設定。
 - 程式宣告 PerMonitorV2，跟隨 Windows 螢幕 DPI；工具列顯示當前偵測值。介面縮放是額外的閱讀偏好。
 - PNG DPI 可選 96 / 144 / 192 / 300，實際改變輸出像素與 DPI metadata；例如 192 DPI 的像素寬度約為 96 DPI 的兩倍。截圖以版面邏輯尺寸輸出，不再重複乘上螢幕 DPI。
-- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver4.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
+- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver5.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
 - 測試通過：原 24 項資料檢查、左右／圖表優先配置、150% LayoutTransform、96/192/300 DPI 實際 PNG 尺寸與 metadata、設定檔讀寫還原。當前單螢幕偵測為 216 DPI；尚未實際在不同 DPI 的雙螢幕之間拖曳驗證。
 
-![臺灣測站地圖](docs/screenshots-ver4/5.png)
-![左右並排版面](docs/screenshots-ver4/6-layout.png)
+![臺灣測站地圖](docs/screenshots-ver5/5.png)
+![左右並排版面](docs/screenshots-ver5/6-layout.png)
 
 
-## ver4 四圖層資訊地圖
+## 四圖層資訊地圖
 
 到「臺灣資訊地圖」，使用「圖層」選單切換：
 
@@ -157,7 +157,27 @@ ver4 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 所有圖層詳細資料均保留取得時間、來源模式與原始資料時間／預報期間。色階為本專題視覺分組，並非官方健康或交通壅塞分級。
 
 新增程式：Services/MapData.cs 將四種來源轉成地圖標記；MapDashboard.cs 管理圖層、時間、篩選、詳細資料；TaiwanMap.cs 負責定位、繪製與點選。
-驗證：38 項資料／座標／圖層／匯出檢查通過（乾淨 clone 35 項），另完成四圖層 WPF 畫面與詳細資料選取、每圖層匯出、版面及 DPI 冒煙測試。
+驗證：54 項資料／座標／圖層／匯出檢查通過（乾淨 clone 51 項），另完成四圖層 WPF 畫面與詳細資料選取、每圖層匯出、版面及 DPI 冒煙測試。
 
-![國道車流地圖](docs/screenshots-ver4/map-2.png)
-![臺南停車場地圖](docs/screenshots-ver4/map-3.png)
+![國道車流地圖](docs/screenshots-ver5/map-2.png)
+![臺南停車場地圖](docs/screenshots-ver5/map-3.png)
+
+
+## ver5 街道底圖操作與驗證
+
+1. 開啟「臺灣資訊地圖」，切換「臺南停車場」。
+2. 用行政區或名稱／地址搜尋停車場，點選地圖標記或列表列。
+3. 按「查看所選位置街道」直接定位到 z17，查看周邊道路與街道名稱。
+4. 滾輪或 ＋／－ 縮放（z5 至 z19），按住左鍵拖曳；「臺灣全覽」或「縮放至篩選結果」回到較大範圍。
+5. 四種圖層均能使用道路底圖、點選詳細資料、篩選與匯出。道路名稱由圖資提供，不是另外生成的標籤。
+
+- 道路底圖需要網路；免地圖 API 金鑰。地圖只顯示場站來源座標，不代表停車場車輛入口，也不提供路線導航。
+- 「道路底圖」取消勾選可使用輪廓模式；部分圖磚失敗會顯示載入狀態，按「重試底圖」可重新嘗試。政府資料與底圖各自更新。
+- 使用 Web Mercator（EPSG:3857）統一圖磚與標記定位。六位小數經緯度保留在詳細資料，匯出保留原值。
+- 圖資與署名：[© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)；服務政策：[OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)。底圖為第三方公共服務，不保證持續可用。
+- 只載入目前可見畫面圖磚，220ms 防抖、最多 4 個並行請求；移動／切頁取消舊請求。不預抓、不批次下載、不製作離線地圖包。
+- 圖磚存在 `%LOCALAPPDATA%/CityLensVer2/osm-tiles/`，最少快取 7 天，過期採 ETag／Last-Modified 條件請求。斷線可顯示已快取圖磚；過期快取顯示舊快取提示，未快取區域顯示輪廓。
+- `Services/WebMercator.cs` 負責座標；`Services/StreetTileCache.cs` 負責 HTTP 與快取；`TaiwanMap.cs` 負責可視範圍、縮放與標記。
+- 新增 16 項離線測試，使用模擬 HTTP 回應檢查投影、快取命中、七天期限、304、斷線、錯誤圖片與取消。測試不連線 OSM。
+- 實際互動驗證：海安路地下停車場定位 z17，可見海安路、民生路等街道名稱，右側顯示地址、格位及來源時間。`street-parking.png` 為真實程式互動截圖。
+- 自動 WPF 驗證：四圖層、所選資料詳情及匯出、z17 定位與 z5／z19 邊界、DPI／縮放／配置設定。詳見 `docs/screenshots-ver5/verification.txt`。自動截圖不下載道路圖磚，因此其餘地圖圖例為輪廓；不應拿來當道路連線驗證。

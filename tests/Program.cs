@@ -71,4 +71,5 @@ if(File.Exists(Path.Combine(root,"tmp/tainan.json"))) {
  var actual=DataParser.Parking(File.ReadAllText(Path.Combine(root,"tmp/tainan.json")));
  Check(actual.Count(r=>r.Longitude.HasValue)>100 && actual[0].Latitude==22.991501, "Actual Tainan coordinates correctly located");
 }
+await TileTests.Run(Check,output);
 Console.WriteLine($"All {count} checks passed.");

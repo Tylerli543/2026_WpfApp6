@@ -15,6 +15,7 @@ public partial class MainWindow
     void InitializeMap() {
         MapLayerChoice.SelectedIndex=0;
         mapReady=true;
+        Closed+=(_,_)=>MapView.Close();
         MapView.MarkerSelected+=marker=>{
             MapGrid.SelectedItem=marker;MapGrid.ScrollIntoView(marker);
             MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();
@@ -32,6 +33,18 @@ public partial class MainWindow
     }
     void MapFilter_Changed(object sender,SelectionChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
     void MapSearch_Changed(object sender,TextChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
+    void MapZoomIn_Click(object sender,RoutedEventArgs e)=>MapView.ZoomBy(1);
+    void MapZoomOut_Click(object sender,RoutedEventArgs e)=>MapView.ZoomBy(-1);
+    void StreetView_Click(object sender,RoutedEventArgs e) {
+        if(MapGrid.SelectedItem is not MapMarker marker || !marker.Located) {
+            StatusText.Text="請先點選有有效座標的標記或列表列，再查看街道。"; return;
+        }
+        StreetToggle.IsChecked=true;
+        MapView.ShowStreet(marker);
+        StatusText.Text="已放大所選位置；道路與街道名稱由 OpenStreetMap 提供。";
+    }
+    void StreetToggle_Changed(object sender,RoutedEventArgs e) {if(mapReady)MapView.StreetsEnabled=StreetToggle.IsChecked==true;}
+    void RetryTiles_Click(object sender,RoutedEventArgs e)=>MapView.RetryTiles();
     void FitMap_Click(object sender,RoutedEventArgs e)=>MapView.FitRows();
     void RenderMap() {
         if(!mapReady || mapUpdating)return;
