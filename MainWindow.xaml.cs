@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -44,6 +45,7 @@ public partial class MainWindow : Window
         Road.ItemsSource = new[] { "全部國道" }; Road.SelectedIndex = 0;
         District.ItemsSource = new[] { "全部行政區" }; District.SelectedIndex = 0;
         ready = true;
+        InitializeDisplay();
         timer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true) await RefreshAll(); };
         Closed += (_, _) => { timer.Stop(); lifetime.Cancel(); service.Dispose(); };
         RenderAll();
@@ -138,6 +140,7 @@ public partial class MainWindow : Window
         var w = (weather?.Rows ?? new()).Where(r => r.County == WeatherCounty.SelectedItem as string).OrderBy(r => r.Start).ToList();
         var t = (traffic?.Rows ?? new()).Where(r => (Road.SelectedIndex == 0 || r.Road == Road.SelectedItem as string) && Contains(r.Id + r.Mile, TrafficSearch.Text)).ToList();
         var p = (parking?.Rows ?? new()).Where(r => (District.SelectedIndex == 0 || r.District == District.SelectedItem as string) && Contains(r.Name + r.Address, ParkingSearch.Text) && (AvailableOnly.IsChecked != true || r.Available > 0)).ToList();
+        MapView.SetRows(a); MapGrid.ItemsSource = a; MapStatus.Text = AirStatus.Text;
         AirGrid.ItemsSource = a; WeatherGrid.ItemsSource = w; TrafficGrid.ItemsSource = t; ParkingGrid.ItemsSource = p;
         var average = a.Select(r => r.Pm25).Where(n => n.HasValue).ToList();
         AirKpi.Text = average.Count > 0 ? $"{average.Average():F1} μg/m³" : "尚無有效值";
@@ -207,7 +210,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { StatusText.Text = "離線資料無法讀取：" + ex.Message; }
     }
-    DataGrid? CurrentGrid => Tabs.SelectedIndex switch { 0 => AirGrid, 1 => WeatherGrid, 2 => TrafficGrid, 3 => ParkingGrid, _ => null };
+    DataGrid? CurrentGrid => Tabs.SelectedIndex switch { 0 => AirGrid, 1 => WeatherGrid, 2 => TrafficGrid, 3 => ParkingGrid, 4 => MapGrid, _ => null };
     void SelectAll_Click(object sender, RoutedEventArgs e) => CurrentGrid?.SelectAll();
     void Export_Click(object sender, RoutedEventArgs e)
     {
@@ -218,7 +221,7 @@ public partial class MainWindow : Window
         try
         {
             var (source, mode, retrieved) = Tabs.SelectedIndex switch {
-                0 => (air!.Source, air.Mode, air.Retrieved),
+                0 or 4 => (air!.Source, air.Mode, air.Retrieved),
                 1 => (weather!.Source, weather.Mode, weather.Retrieved),
                 2 => (traffic!.Source, traffic.Mode, traffic.Retrieved),
                 _ => (parking!.Source, parking.Mode, parking.Retrieved)
@@ -236,7 +239,7 @@ public partial class MainWindow : Window
     }
     void Screenshot_Click(object sender, RoutedEventArgs e)
     {
-        if (Tabs.SelectedIndex == 4) { StatusText.Text = "請切換至資料分頁後再儲存畫面。"; return; }
+        if (Tabs.SelectedIndex == 5) { StatusText.Text = "請切換至資料分頁後再儲存畫面。"; return; }
         var dialog = new SaveFileDialog { Filter = "PNG 圖片 (*.png)|*.png", FileName = $"CityLens-{Tabs.SelectedIndex + 1}.png" };
         if (dialog.ShowDialog(this) != true) return;
         try { SaveScreenshot(dialog.FileName); StatusText.Text = "畫面已儲存：" + dialog.FileName; }
@@ -244,9 +247,10 @@ public partial class MainWindow : Window
     }
     void SaveScreenshot(string path)
     {
-        var visual = (FrameworkElement)Content;
+        var visual = DashboardRoot;
         visual.UpdateLayout();
-        var bmp = new RenderTargetBitmap((int)visual.ActualWidth, (int)visual.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        double dpi = preferences.ExportDpi;
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth*dpi/96), (int)Math.Ceiling(visual.ActualHeight*dpi/96), dpi, dpi, PixelFormats.Pbgra32);
         var drawing = new DrawingVisual();
         using (var dc = drawing.RenderOpen())
         {
@@ -274,7 +278,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver3");
         Directory.CreateDirectory(folder);
         AirCounty.SelectedItem = "臺南市";
         if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
@@ -290,12 +294,37 @@ public partial class MainWindow : Window
             ExportService.Write(Path.Combine(exportFolder, "selected-parking.csv"), selected, parking.Source, parking.Mode, parking.Retrieved);
             ExportService.Write(Path.Combine(exportFolder, "selected-parking.json"), selected, parking.Source, parking.Mode, parking.Retrieved);
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             Tabs.SelectedIndex = i; UpdateLayout();
             if (i == 3 && ParkingGrid.Items.Count >= 2) { ParkingGrid.SelectedItems.Add(ParkingGrid.Items[0]); ParkingGrid.SelectedItems.Add(ParkingGrid.Items[1]); }
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             await Task.Delay(500);
             SaveScreenshot(Path.Combine(folder, $"{i + 1}.png"));
         }
+        var saved = JsonSerializer.Serialize(preferences);
+        Tabs.SelectedIndex=0; LayoutChoice.SelectedIndex=1;
+        UpdateLayout(); await Task.Delay(250);
+        if(panes.Any(p=>p.Host.ColumnDefinitions.Count!=3)) throw new InvalidOperationException("左右版面驗證失敗");
+        SaveScreenshot(Path.Combine(folder,"6-layout.png"));
+        LayoutChoice.SelectedIndex=2; UpdateLayout();
+        if(panes.Any(p=>p.Host.RowDefinitions.Count!=3)) throw new InvalidOperationException("圖表優先版面驗證失敗");
+        ScaleChoice.SelectedItem=150; Tabs.SelectedIndex=4; UpdateLayout();
+        if(DashboardRoot.LayoutTransform is not ScaleTransform st || st.ScaleX!=1.5) throw new InvalidOperationException("縮放驗證失敗");
+        SaveScreenshot(Path.Combine(folder,"7-scale150.png"));
+        ScaleChoice.SelectedItem=100; UpdateLayout();
+        foreach(int dpi in new[]{96,192,300}) {
+            DpiChoice.SelectedItem=dpi; UpdateLayout();
+            string imagePath=Path.Combine(folder,$"dpi-{dpi}.png"); SaveScreenshot(imagePath);
+            using var stream=File.OpenRead(imagePath);
+            var frame=BitmapDecoder.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames[0];
+            if(frame.PixelWidth!=(int)Math.Ceiling(DashboardRoot.ActualWidth*dpi/96) || Math.Abs(frame.DpiX-dpi)>1)
+                throw new InvalidOperationException("DPI 輸出驗證失敗");
+        }
+        preferences=JsonSerializer.Deserialize<DisplayPreferences>(saved)!;
+        displayReady=false; LayoutChoice.SelectedIndex=preferences.Layout;ScaleChoice.SelectedItem=preferences.Scale;DpiChoice.SelectedItem=preferences.ExportDpi;
+        displayReady=true;ApplyDisplay();SaveDisplay();
+        var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
+        if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
+        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.");
     }
 }

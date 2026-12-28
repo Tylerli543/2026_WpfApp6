@@ -7,6 +7,7 @@
     <AssemblyName>2026_WpfApp6</AssemblyName>
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
   </PropertyGroup>
 
@@ -16,6 +17,7 @@
 
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
+    <None Update="Assets/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Update="samples/**/*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

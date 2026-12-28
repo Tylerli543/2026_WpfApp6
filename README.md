@@ -1,16 +1,18 @@
-# CityLens 城市觀測站 — ver2
+# CityLens 城市觀測站 — ver3
+
+新增臺灣互動地圖、可拖曳分割版面與 DPI / 縮放設定。由 ver2 延伸；ver1、ver2 分支保留。
 
 以 [ver1 AQI 範例](https://github.com/Tylerli543/2026_WpfApp6/tree/ver1) 為基礎的 WPF 期末專題。
 整合 **全臺 PM2.5 / AQI、縣市溫濕度預報、國道車流與臺南市停車資訊**。
 
-![臺南停車場畫面](docs/screenshots/4.png)
+![臺南停車場畫面](docs/screenshots-ver3/4.png)
 
 ## 快速開始
 
 需要 Windows 10/11、.NET 8 SDK（或支援 .NET 8 WPF 的 Visual Studio）。
 
 ```powershell
-git clone --branch ver2 https://github.com/Tylerli543/2026_WpfApp6.git
+git clone --branch ver3 https://github.com/Tylerli543/2026_WpfApp6.git
 cd 2026_WpfApp6
 dotnet restore 2026_WpfApp6.csproj
 dotnet run --project 2026_WpfApp6.csproj
@@ -26,17 +28,17 @@ Visual Studio 可直接開啟 `2026_WpfApp6.csproj`；舊版 Visual Studio 若�
 
 ## 功能與作業要求
 
-| 作業要求 | ver2 實作 |
+| 作業要求 | ver3 實作 |
 |---|---|
 | 政府開放資料即時讀取 | 四個來源獨立非同步連線；手動更新、選用每 5 分鐘自動更新 |
 | 第三方元件 | OxyPlot.Wpf 2.2.0（MIT）橫條圖與雙軸折線圖 |
 | 選取部分資料存檔 | Ctrl/Shift 多列選取，匯出 UTF-8 BOM CSV 或含來源資訊的 JSON |
 | 自行擴增 | 縣市、行政區、道路篩選與搜尋；空品地區排行；溫濕度預報；車流與停車排行 |
 | 完整程式碼 | MainWindow、Models、Services、tests 與建置專案 |
-| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver2-report.pdf)、[程式碼附錄](docs/CityLens-ver2-source.pdf)、[原始截圖](docs/screenshots/) |
+| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver3-report.pdf)、[程式碼附錄](docs/CityLens-ver3-source.pdf)、[原始截圖](docs/screenshots-ver3/) |
 
 資料表保留全部篩選結果；排行圖顯示最高 12 筆，圖表可縮放。縣市圖使用目前篩選資料的測站算術平均，
-沒有繪製行政區地圖，也不將站點平均視為人口加權暴露量。AQI 與 PM2.5 保持分開單位。
+另提供 Natural Earth 海岸輪廓測站地圖（非行政區邊界），也不將站點平均視為人口加權暴露量。AQI 與 PM2.5 保持分開單位。
 
 ## 資料來源
 
@@ -110,6 +112,22 @@ dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 
 ## 版本差異
 
-ver2 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
+ver3 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
 舊 LiveCharts 0.9.7 改為 OxyPlot 2.2.0；舊 AQIdata 類別改為可空數值的 AirRow。
 移除原程式內嵌金鑰，並以明確的離線模式取代無聲降級。
+
+## ver3 地圖、版面與 DPI 操作
+
+- 「臺灣空品地圖」依真實測站經緯度呈現；點選圓點可選取右側資料列，表格選取也會標示地圖測站。右表可 Ctrl/Shift 複選並匯出。
+- 滾輪縮放、按住左鍵拖曳平移，「地圖全覽」恢復初始視角；縣市選單與空品分頁連動。資料來源模式／時間保留顯示，離線資料不標成即時。
+- PM2.5 色階為專題視覺分組（<10、10–<25、25–<50、≥50 μg/m³），不是官方 AQI 健康分級；未知值為灰色。
+- 海岸輪廓：Natural Earth 1:10m admin_0_countries 的 TWN feature，公有領域；不是行政區界線或導航圖。來源及授權見 Assets/README.md。
+- 工具列選擇上下分割、左右並排、圖表優先；前四頁圖表／表格之間的藍灰色分隔線可拖曳，比例會保存。地圖頁也可拖曳左右分隔線（本版地圖比例不保存）。
+- 介面縮放提供 80 / 100 / 125 / 150 / 175 / 200%；空間不足時出現捲軸，不會改動 Windows 全域顯示設定。
+- 程式宣告 PerMonitorV2，跟隨 Windows 螢幕 DPI；工具列顯示當前偵測值。介面縮放是額外的閱讀偏好。
+- PNG DPI 可選 96 / 144 / 192 / 300，實際改變輸出像素與 DPI metadata；例如 192 DPI 的像素寬度約為 96 DPI 的兩倍。截圖以版面邏輯尺寸輸出，不再重複乘上螢幕 DPI。
+- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver3.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
+- 測試通過：原 24 項資料檢查、左右／圖表優先配置、150% LayoutTransform、96/192/300 DPI 實際 PNG 尺寸與 metadata、設定檔讀寫還原。當前單螢幕偵測為 216 DPI；尚未實際在不同 DPI 的雙螢幕之間拖曳驗證。
+
+![臺灣測站地圖](docs/screenshots-ver3/5.png)
+![左右並排版面](docs/screenshots-ver3/6-layout.png)
