@@ -44,4 +44,31 @@ Check(doc.RootElement.GetProperty("Rows")[1].GetProperty("Station").GetString() 
 Check(doc.RootElement.GetProperty("Mode").GetString() == "test snapshot", "Export includes source mode provenance");
 if (File.Exists(Path.Combine(root, "tmp/tainan.json"))) Check(DataParser.Parking(File.ReadAllText(Path.Combine(root, "tmp/tainan.json"))).Count > 100, "Actual Tainan government response");
 if (File.Exists(Path.Combine(root, "tmp/vdlive.xml"))) Check(DataParser.Traffic(File.ReadAllText(Path.Combine(root, "tmp/vdlive.xml")), File.ReadAllText(Path.Combine(root, "tmp/vd.xml"))).Count > 100, "Actual freeway XML responses");
+// ver4 coordinate and layer regressions.
+Check(DataParser.ParkingCoordinate("22.991501,120.195621")== (120.195621,22.991501), "Tainan actual latitude-longitude order");
+Check(DataParser.ParkingCoordinate("120.195621，22.991501")== (120.195621,22.991501), "Reverse coordinate order and fullwidth comma");
+Check(DataParser.ParkingCoordinate("0,0").Longitude==null && DataParser.ParkingCoordinate("bad").Latitude==null, "Invalid coordinates are not plotted");
+Check(weather[0].Longitude==120.2 && weather[0].Latitude==23, "CWA representative point retained");
+var vdCoordinates=metadata.Replace("<RoadName>","<PositionLon>120.3</PositionLon><PositionLat>23.2</PositionLat><RoadName>");
+Check(DataParser.Traffic(live,vdCoordinates)[0].Longitude==120.3, "Traffic static VD coordinate joined");
+var capture=DateTimeOffset.Now;
+var ws=new Snapshot<WeatherRow>(weather,"synthetic",capture,"fixture-weather");
+var wm=MapData.Weather(ws,weather[0].Start);
+Check(wm.Count==1 && wm[0].Located && wm[0].Value==22, "Only chosen forecast interval plotted");
+Check(MapData.Weather(ws,weather[0].Start.AddYears(1)).Count==0, "Unmatched forecast period stays empty");
+Check(wm[0].Details.Contains("75") && wm[0].Details.Contains("synthetic"), "Weather popup includes humidity and provenance");
+var ps=new Snapshot<ParkingRow>(parking,"test parking",capture,"parking-source");
+var pm=MapData.Parking(ps);
+Check(pm.Count==2 && !pm[0].Located && pm[0].Value==null && pm[1].Value==0, "Unlocated parking retained in table; missing differs from zero");
+Check(MapData.Color(MapLayer.Parking,0)!=MapData.Color(MapLayer.Parking,null), "Full parking and missing value use different colors");
+var tm=MapData.Traffic(new Snapshot<TrafficRow>(new(){DataParser.Traffic(live,vdCoordinates)[0]},"live",capture,"traffic-source"));
+Check(tm[0].Unit=="輛/分" && tm[0].Color==MapData.Color(MapLayer.Traffic,70) && tm[0].Located, "Traffic shows volume but colors by speed");
+Check(tm[0].Details.Contains("A") && tm[0].Details.Contains("70"), "Traffic popup includes detector and speed");
+ExportService.Write(Path.Combine(output,"map-selection.json"),new List<object>{tm[0]},tm[0].Source,tm[0].Mode,tm[0].Retrieved);
+using var mapExport=JsonDocument.Parse(File.ReadAllText(Path.Combine(output,"map-selection.json")));
+Check(mapExport.RootElement.GetProperty("Source").GetString()=="traffic-source" && mapExport.RootElement.GetProperty("Rows")[0].GetProperty("Unit").GetString()=="輛/分", "Layer export uses active source and correct unit");
+if(File.Exists(Path.Combine(root,"tmp/tainan.json"))) {
+ var actual=DataParser.Parking(File.ReadAllText(Path.Combine(root,"tmp/tainan.json")));
+ Check(actual.Count(r=>r.Longitude.HasValue)>100 && actual[0].Latitude==22.991501, "Actual Tainan coordinates correctly located");
+}
 Console.WriteLine($"All {count} checks passed.");

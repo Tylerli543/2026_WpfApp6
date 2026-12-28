@@ -21,7 +21,7 @@ public partial class MainWindow
     DisplayPreferences preferences=new();
     readonly List<(Grid Host,ContentControl Chart,DataGrid Table,GridSplitter Split)> panes=new();
     bool displayReady;
-    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver3.json");
+    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver4.json");
     void InitializeDisplay()
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}
@@ -58,16 +58,7 @@ public partial class MainWindow
         SizeChanged+=(_,_)=>ResizeDashboard();
         DpiChanged+=(_,_)=>ResizeDashboard();
         Closed+=(_,_)=>SaveDisplay();
-        MapView.StationSelected+=row=>{
-            MapGrid.SelectedItem=row;MapGrid.ScrollIntoView(row);
-            MapDetail.Text=$"{row.County} / {row.Station} · PM2.5 {row.Pm25?.ToString()??"未知"} μg/m³ · AQI {row.Aqi?.ToString()??"未知"}\n發布 {row.Published} · {air?.Mode}";
-        };
-        MapGrid.SelectionChanged+=(_,_)=>{
-            if(MapGrid.SelectedItem is _2026_WpfApp6.Models.AirRow row) {
-                MapView.SelectStation(row.Station);
-                MapDetail.Text=$"{row.County} / {row.Station} · PM2.5 {row.Pm25?.ToString()??"未知"} μg/m³\n發布 {row.Published} · {air?.Mode}";
-            }
-        };
+        InitializeMap();
     }
     void DisplayOptions_Changed(object sender,SelectionChangedEventArgs e) {
         if(!displayReady)return;

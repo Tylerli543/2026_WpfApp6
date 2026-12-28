@@ -140,7 +140,7 @@ public partial class MainWindow : Window
         var w = (weather?.Rows ?? new()).Where(r => r.County == WeatherCounty.SelectedItem as string).OrderBy(r => r.Start).ToList();
         var t = (traffic?.Rows ?? new()).Where(r => (Road.SelectedIndex == 0 || r.Road == Road.SelectedItem as string) && Contains(r.Id + r.Mile, TrafficSearch.Text)).ToList();
         var p = (parking?.Rows ?? new()).Where(r => (District.SelectedIndex == 0 || r.District == District.SelectedItem as string) && Contains(r.Name + r.Address, ParkingSearch.Text) && (AvailableOnly.IsChecked != true || r.Available > 0)).ToList();
-        MapView.SetRows(a); MapGrid.ItemsSource = a; MapStatus.Text = AirStatus.Text;
+        RenderMap();
         AirGrid.ItemsSource = a; WeatherGrid.ItemsSource = w; TrafficGrid.ItemsSource = t; ParkingGrid.ItemsSource = p;
         var average = a.Select(r => r.Pm25).Where(n => n.HasValue).ToList();
         AirKpi.Text = average.Count > 0 ? $"{average.Average():F1} μg/m³" : "尚無有效值";
@@ -221,7 +221,8 @@ public partial class MainWindow : Window
         try
         {
             var (source, mode, retrieved) = Tabs.SelectedIndex switch {
-                0 or 4 => (air!.Source, air.Mode, air.Retrieved),
+                0 => (air!.Source, air.Mode, air.Retrieved),
+                4 => (((MapMarker)rows[0]).Source, ((MapMarker)rows[0]).Mode, ((MapMarker)rows[0]).Retrieved),
                 1 => (weather!.Source, weather.Mode, weather.Retrieved),
                 2 => (traffic!.Source, traffic.Mode, traffic.Retrieved),
                 _ => (parking!.Source, parking.Mode, parking.Retrieved)
@@ -278,7 +279,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver3");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver4");
         Directory.CreateDirectory(folder);
         AirCounty.SelectedItem = "臺南市";
         if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
@@ -301,6 +302,20 @@ public partial class MainWindow : Window
             await Task.Delay(500);
             SaveScreenshot(Path.Combine(folder, $"{i + 1}.png"));
         }
+        Tabs.SelectedIndex=4;
+        for(int layer=0;layer<4;layer++) {
+            MapLayerChoice.SelectedIndex=layer;UpdateLayout();
+            await Dispatcher.InvokeAsync(()=>{},DispatcherPriority.ApplicationIdle);
+            if(mapRows.Count==0) throw new InvalidOperationException("圖層測試沒有資料："+layer);
+            var first=mapRows.FirstOrDefault(r=>r.Located)??mapRows[0];
+            MapGrid.SelectedItem=first;
+            if(MapDetail.Text != first.Details) throw new InvalidOperationException("詳細資料未連動");
+            if(layer==3) MapView.FitRows();
+            await Task.Delay(200);
+            SaveScreenshot(Path.Combine(folder,$"map-{layer}.png"));
+            ExportService.Write(Path.Combine(folder,$"map-{layer}.json"),new List<object>{first},first.Source,first.Mode,first.Retrieved);
+        }
+        MapLayerChoice.SelectedIndex=0;
         var saved = JsonSerializer.Serialize(preferences);
         Tabs.SelectedIndex=0; LayoutChoice.SelectedIndex=1;
         UpdateLayout(); await Task.Delay(250);
@@ -325,6 +340,6 @@ public partial class MainWindow : Window
         displayReady=true;ApplyDisplay();SaveDisplay();
         var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
-        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.");
+        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: four map layers, detail selection and per-layer export; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.");
     }
 }

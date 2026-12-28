@@ -1,0 +1,70 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using _2026_WpfApp6.Services;
+
+namespace _2026_WpfApp6;
+public partial class MainWindow
+{
+    record ForecastOption(DateTimeOffset Start) { public string Label => Start.ToString("MM/dd HH:mm") + " 起 (+08)"; }
+    bool mapReady, mapUpdating;
+    MapLayer ActiveLayer => (MapLayer)Math.Max(0,MapLayerChoice.SelectedIndex);
+    List<MapMarker> mapRows=new();
+    void InitializeMap() {
+        MapLayerChoice.SelectedIndex=0;
+        mapReady=true;
+        MapView.MarkerSelected+=marker=>{
+            MapGrid.SelectedItem=marker;MapGrid.ScrollIntoView(marker);
+            MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();
+        };
+        MapGrid.SelectionChanged+=(_,_)=>{
+            if(MapGrid.SelectedItem is MapMarker marker) {MapView.Focus(marker);MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();}
+        };
+        RenderMap();
+    }
+    void MapLayer_Changed(object sender,SelectionChangedEventArgs e) {
+        if(!mapReady || mapUpdating)return;
+        mapUpdating=true;MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
+        RenderMap();MapView.Reset();
+        if(ActiveLayer==MapLayer.Parking) {MapView.UpdateLayout();MapView.FitRows();}
+    }
+    void MapFilter_Changed(object sender,SelectionChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
+    void MapSearch_Changed(object sender,TextChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
+    void FitMap_Click(object sender,RoutedEventArgs e)=>MapView.FitRows();
+    void RenderMap() {
+        if(!mapReady || mapUpdating)return;
+        mapUpdating=true;
+        try {
+            string? selectedId=(MapGrid.SelectedItem as MapMarker)?.Id;
+            var starts=(weather?.Rows.Select(r=>r.Start)??Enumerable.Empty<DateTimeOffset>()).Distinct().OrderBy(x=>x).ToList();
+            var previous=(MapTime.SelectedItem as ForecastOption)?.Start;
+            var initial=weather?.Rows.Where(r=>r.End>DateTimeOffset.Now).OrderBy(r=>r.Start).FirstOrDefault()?.Start;
+            MapTime.ItemsSource=starts.Select(s=>new ForecastOption(s)).ToList();
+            MapTime.SelectedItem=MapTime.Items.Cast<ForecastOption>().FirstOrDefault(o=>o.Start==(previous??initial))??MapTime.Items.Cast<ForecastOption>().FirstOrDefault();
+            MapTime.IsEnabled=ActiveLayer==MapLayer.Weather;
+            MapTime.Visibility=ActiveLayer==MapLayer.Weather?Visibility.Visible:Visibility.Collapsed;
+            var start=(MapTime.SelectedItem as ForecastOption)?.Start;
+            var all=ActiveLayer switch {
+                MapLayer.Weather=>MapData.Weather(weather,start),
+                MapLayer.Traffic=>MapData.Traffic(traffic),
+                MapLayer.Parking=>MapData.Parking(parking),
+                _=>MapData.Air(air)
+            };
+            string previousGroup=MapGroup.SelectedItem as string??"全部";
+            var groups=new[]{"全部"}.Concat(all.Select(r=>r.Group).Distinct().OrderBy(x=>x)).ToList();
+            MapGroup.ItemsSource=groups;MapGroup.SelectedItem=groups.Contains(previousGroup)?previousGroup:"全部";
+            string group=(string)MapGroup.SelectedItem;
+            mapRows=all.Where(r=>(group=="全部"||r.Group==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
+            MapView.SetRows(mapRows,ActiveLayer);
+            MapGrid.ItemsSource=mapRows;
+            var sourceStatus=ActiveLayer switch{MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,_=>AirStatus.Text};
+            MapStatus.Text=$"{sourceStatus}\n篩選 {mapRows.Count} 筆；無有效座標 {mapRows.Count(r=>!r.Located)} 筆（僅列於表格）。色階為專題視覺分組。";
+            MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==selectedId);
+            MapDetail.Text=(MapGrid.SelectedItem as MapMarker)?.Details ??
+                (mapRows.Count==0?"尚無符合資料。請更新來源、設定 API 金鑰或調整篩選。":"點選地圖標記或列表列查看詳細資料。\n滾輪縮放、左鍵拖曳；重疊標記可放大或由列表選取。");
+        } finally {mapUpdating=false;}
+    }
+}
+

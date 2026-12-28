@@ -1,0 +1,1 @@
+PASS: four map layers, detail selection and per-layer export; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.

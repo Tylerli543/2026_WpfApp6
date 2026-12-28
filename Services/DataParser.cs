@@ -30,6 +30,18 @@ public static class DataParser
             Text(x, "status"), Text(x, "publishtime"), Number(Text(x, "longitude"), -180, 180), Number(Text(x, "latitude"), -90, 90))).ToList());
     }
 
+    // Tainan field is named lnglat, but actual payload is latitude,longitude.
+    // Accept either order only when the pair is unambiguously in the Taiwan area.
+    public static (double? Longitude, double? Latitude) ParkingCoordinate(string value)
+    {
+        var parts = value.Replace('，', ',').Split(',', StringSplitOptions.TrimEntries);
+        if(parts.Length != 2) return (null, null);
+        var a = Number(parts[0]); var b = Number(parts[1]);
+        if(a is >=21 and <=27 && b is >=117.5 and <=123) return (b,a);
+        if(b is >=21 and <=27 && a is >=117.5 and <=123) return (a,b);
+        return (null,null);
+    }
+
     public static List<ParkingRow> Parking(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -37,7 +49,7 @@ public static class DataParser
         var items = root.ValueKind == JsonValueKind.Array ? root : Field(root, "data");
         return Require(Items(items).Where(x => Text(x, "name") != "").Select(x => new ParkingRow(
             Text(x, "code"), Text(x, "zone"), Text(x, "name"), Number(Text(x, "car_total")),
-            Number(Text(x, "car")), Text(x, "address"), Text(x, "chargeFee"), Text(x, "chargeTime"), Text(x, "update_time"))).ToList());
+            Number(Text(x, "car")), Text(x, "address"), Text(x, "chargeFee"), Text(x, "chargeTime"), Text(x, "update_time"), ParkingCoordinate(Text(x, "lnglat")).Longitude, ParkingCoordinate(Text(x, "lnglat")).Latitude)).ToList());
     }
 
     public static List<WeatherRow> Weather(string json)
@@ -69,7 +81,7 @@ public static class DataParser
                     Number(Read("平均溫度", "T", "Temperature"), -80, 70),
                     Number(Read("平均相對濕度", "RH", "RelativeHumidity"), 0, 100),
                     Number(Read("12小時降雨機率", "PoP12h", "ProbabilityOfPrecipitation"), 0, 100),
-                    Read("天氣預報綜合描述", "WeatherDescription", "WeatherDescription")));
+                    Read("天氣預報綜合描述", "WeatherDescription", "WeatherDescription"), Number(Text(location, "Longitude"), -180, 180), Number(Text(location, "Latitude"), -90, 90)));
             }
         }
         return Require(output);
@@ -92,7 +104,9 @@ public static class DataParser
             return new TrafficRow(id, info == null ? "未對應道路" : Xml(info, "RoadName"),
                 info == null ? "" : Desc(info, "RoadDirection").FirstOrDefault()?.Value ?? "",
                 info == null ? "" : Xml(info, "LocationMile"), volume,
-                valid && lanes.Count > 0 ? lanes.Average() : null, Xml(x, "DataCollectTime"), valid ? "正常" : "偵測器異常");
+                valid && lanes.Count > 0 ? lanes.Average() : null, Xml(x, "DataCollectTime"), valid ? "正常" : "偵測器異常",
+                info == null ? null : Number(Xml(info, "PositionLon"), -180, 180),
+                info == null ? null : Number(Xml(info, "PositionLat"), -90, 90));
         }).ToList());
     }
 }

@@ -6,11 +6,11 @@ namespace _2026_WpfApp6.Models;
 public record AirRow(string County, string Station, double? Pm25, double? Aqi,
     string Status, string Published, double? Longitude, double? Latitude);
 public record WeatherRow(string County, DateTimeOffset Start, DateTimeOffset End,
-    double? Temperature, double? Humidity, double? Rain, string Description);
+    double? Temperature, double? Humidity, double? Rain, string Description, double? Longitude = null, double? Latitude = null);
 public record TrafficRow(string Id, string Road, string Direction, string Mile,
-    double? Volume, double? Speed, string Published, string Status);
+    double? Volume, double? Speed, string Published, string Status, double? Longitude = null, double? Latitude = null);
 public record ParkingRow(string Id, string District, string Name, double? Capacity,
-    double? Available, string Address, string Fee, string Hours, string Published)
+    double? Available, string Address, string Fee, string Hours, string Published, double? Longitude = null, double? Latitude = null)
 {
     public string Freshness => DataTime.Freshness(Published, TimeSpan.FromMinutes(30));
 }
