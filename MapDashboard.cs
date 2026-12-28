@@ -22,6 +22,7 @@ public partial class MainWindow
         };
         MapGrid.SelectionChanged+=(_,_)=>{
             if(MapGrid.SelectedItem is MapMarker marker) {MapView.Focus(marker);MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();}
+            UpdateNavigation();
         };
         RenderMap();
     }
@@ -77,7 +78,7 @@ public partial class MainWindow
             MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==selectedId);
             MapDetail.Text=(MapGrid.SelectedItem as MapMarker)?.Details ??
                 (mapRows.Count==0?"尚無符合資料。請更新來源、設定 API 金鑰或調整篩選。":"點選地圖標記或列表列查看詳細資料。\n滾輪縮放、左鍵拖曳；重疊標記可放大或由列表選取。");
-        } finally {mapUpdating=false;}
+        } finally {mapUpdating=false;UpdateNavigation();}
     }
 }
 

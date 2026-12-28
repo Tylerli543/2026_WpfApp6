@@ -248,7 +248,7 @@ public partial class MainWindow : Window
     }
     void SaveScreenshot(string path)
     {
-        var visual = DashboardRoot;
+        var visual = DisplayOverlay.Visibility==Visibility.Visible ? WindowRoot : DashboardRoot;
         visual.UpdateLayout();
         double dpi = preferences.ExportDpi;
         var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth*dpi/96), (int)Math.Ceiling(visual.ActualHeight*dpi/96), dpi, dpi, PixelFormats.Pbgra32);
@@ -279,8 +279,9 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver5");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver6");
         Directory.CreateDirectory(folder);
+        if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
         AirCounty.SelectedItem = "臺南市";
         if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
         AirCounty.SelectedIndex = 0;
@@ -310,6 +311,8 @@ public partial class MainWindow : Window
             var first=mapRows.FirstOrDefault(r=>r.Located)??mapRows[0];
             MapGrid.SelectedItem=first;
             if(MapDetail.Text != first.Details) throw new InvalidOperationException("詳細資料未連動");
+            if(MapNavigateButton.IsEnabled!=(layer==3 && first.Located)) throw new InvalidOperationException("導航按鈕圖層狀態錯誤");
+            if(layer==3 && SelectedMapDestination!=ParkingNavigation.Destination(first.Longitude,first.Latitude)) throw new InvalidOperationException("地圖導航目的地錯誤");
             if(first.Located) {
                 if(!MapView.ShowStreet(first) || MapView.ZoomLevel!=17) throw new InvalidOperationException("街道定位縮放失敗");
                 MapView.ZoomBy(20);
@@ -324,6 +327,11 @@ public partial class MainWindow : Window
             ExportService.Write(Path.Combine(folder,$"map-{layer}.json"),new List<object>{first},first.Source,first.Mode,first.Retrieved);
         }
         MapLayerChoice.SelectedIndex=0;
+        if(MapNavigateButton.Visibility!=Visibility.Collapsed || SelectedMapDestination!=null) throw new InvalidOperationException("非停車圖層不應導航");
+        Tabs.SelectedIndex=3; ParkingGrid.SelectedItem=parking!.Rows.First(r=>ParkingNavigation.Destination(r.Longitude,r.Latitude)!=null);
+        if(!ParkingNavigateButton.IsEnabled || SelectedParkingDestination==null) throw new InvalidOperationException("停車列表導航未啟用");
+        ParkingGrid.UnselectAll();
+        if(ParkingNavigateButton.IsEnabled || SelectedParkingDestination!=null) throw new InvalidOperationException("取消選取後仍能導航");
         var saved = JsonSerializer.Serialize(preferences);
         Tabs.SelectedIndex=0; LayoutChoice.SelectedIndex=1;
         UpdateLayout(); await Task.Delay(250);
@@ -346,9 +354,15 @@ public partial class MainWindow : Window
         preferences=JsonSerializer.Deserialize<DisplayPreferences>(saved)!;
         displayReady=false; LayoutChoice.SelectedIndex=preferences.Layout;ScaleChoice.SelectedItem=preferences.Scale;DpiChoice.SelectedItem=preferences.ExportDpi;
         displayReady=true;ApplyDisplay();SaveDisplay();
+        Tabs.SelectedIndex=0;
+        OpenDisplaySettings_Click(this,new RoutedEventArgs());UpdateLayout();
+        if(!LayoutChoice.IsVisible || DisplayOverlay.Visibility!=Visibility.Visible) throw new InvalidOperationException("齒輪設定未開啟");
+        SaveScreenshot(Path.Combine(folder,"settings-panel.png"));
+        CloseDisplaySettings_Click(this,new RoutedEventArgs());
+        if(LayoutChoice.IsVisible || DisplayOverlay.Visibility!=Visibility.Collapsed) throw new InvalidOperationException("設定未關閉");
         var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
         if(MapView.LoadedTileCount!=0) throw new InvalidOperationException("自動測試不應下載道路圖磚");
-        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip.");
+        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
     }
 }

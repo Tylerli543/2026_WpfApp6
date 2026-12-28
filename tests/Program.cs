@@ -72,4 +72,16 @@ if(File.Exists(Path.Combine(root,"tmp/tainan.json"))) {
  Check(actual.Count(r=>r.Longitude.HasValue)>100 && actual[0].Latitude==22.991501, "Actual Tainan coordinates correctly located");
 }
 await TileTests.Run(Check,output);
+var directions=ParkingNavigation.Destination(120.195621,22.991501)!;
+Check(directions.AbsoluteUri=="https://www.google.com/maps/dir/?api=1&destination=22.991501%2C120.195621&travelmode=driving&dir_action=navigate", "Google driving directions encode latitude before longitude");
+var culture=System.Globalization.CultureInfo.CurrentCulture;
+try {
+    System.Globalization.CultureInfo.CurrentCulture=System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+    Check(ParkingNavigation.Destination(120.195621,22.991501)==directions,"Navigation independent of decimal-comma locale");
+} finally {System.Globalization.CultureInfo.CurrentCulture=culture;}
+Check(ParkingNavigation.Destination(null,23)==null && ParkingNavigation.Destination(120,null)==null,"Missing coordinates cannot navigate");
+Check(ParkingNavigation.Destination(double.NaN,23)==null && ParkingNavigation.Destination(120,double.PositiveInfinity)==null,"Non-finite navigation coordinates rejected");
+Check(ParkingNavigation.Destination(22.991501,120.195621)==null,"Swapped navigation coordinates rejected");
+Check(ParkingNavigation.Destination(0,0)==null && ParkingNavigation.Destination(125,23)==null,"Out-of-range navigation coordinates rejected");
+Check(!directions.Query.Contains("origin") && !directions.Query.Contains("key="),"Navigation leaves origin to Google and includes no API secret");
 Console.WriteLine($"All {count} checks passed.");

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Input;
 using _2026_WpfApp6.Services;
 
 namespace _2026_WpfApp6;
@@ -21,7 +22,7 @@ public partial class MainWindow
     DisplayPreferences preferences=new();
     readonly List<(Grid Host,ContentControl Chart,DataGrid Table,GridSplitter Split)> panes=new();
     bool displayReady;
-    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver5.json");
+    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver6.json");
     void InitializeDisplay()
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}
@@ -59,6 +60,21 @@ public partial class MainWindow
         DpiChanged+=(_,_)=>ResizeDashboard();
         Closed+=(_,_)=>SaveDisplay();
         InitializeMap();
+    }
+    void OpenDisplaySettings_Click(object sender,RoutedEventArgs e) {
+        DisplayOverlay.Visibility=Visibility.Visible;
+        // Keep keyboard navigation inside the settings panel until it closes.
+        KeyboardNavigation.SetTabNavigation(DisplayOverlay,KeyboardNavigationMode.Cycle);
+        LayoutChoice.Focus();
+    }
+    void CloseDisplaySettings_Click(object sender,RoutedEventArgs e) {
+        DisplayOverlay.Visibility=Visibility.Collapsed;
+        DisplaySettingsButton.Focus();
+    }
+    void Window_PreviewKeyDown(object sender,KeyEventArgs e) {
+        if(e.Key==Key.Escape && DisplayOverlay.Visibility==Visibility.Visible) {
+            CloseDisplaySettings_Click(sender,new RoutedEventArgs());e.Handled=true;
+        }
     }
     void DisplayOptions_Changed(object sender,SelectionChangedEventArgs e) {
         if(!displayReady)return;
