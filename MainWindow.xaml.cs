@@ -67,7 +67,7 @@ public partial class MainWindow : Window
     {
         if (busy) return;
         busy = true;
-        RefreshButton.IsEnabled = OfflineButton.IsEnabled = false;
+        RefreshButton.IsEnabled = OfflineButton.IsEnabled = ApplyKeysButton.IsEnabled = false;
         StatusText.Text = "各資料來源更新中…";
         var airKey = AirKey.Password; var weatherKey = WeatherKey.Password;
         try
@@ -81,7 +81,7 @@ public partial class MainWindow : Window
             RenderAll();
             StatusText.Text = "更新完成；請查看各分頁來源狀態。Ctrl / Shift 可複選列後匯出。";
         }
-        finally { busy = false; RefreshButton.IsEnabled = OfflineButton.IsEnabled = true; }
+        finally { busy = false; RefreshButton.IsEnabled = OfflineButton.IsEnabled = ApplyKeysButton.IsEnabled = true; }
     }
     async Task Load<T>(Func<Task<Snapshot<T>>> get, Action<Snapshot<T>> set, TextBlock label, string name, Func<Snapshot<T>, string> stamp)
     {
@@ -240,7 +240,7 @@ public partial class MainWindow : Window
     }
     void Screenshot_Click(object sender, RoutedEventArgs e)
     {
-        if (Tabs.SelectedIndex == 5) { StatusText.Text = "請切換至資料分頁後再儲存畫面。"; return; }
+        if (!CanCaptureCurrentView) { StatusText.Text = "API 金鑰頁不提供程式內截圖，請切換設定分頁或關閉設定。"; return; }
         var dialog = new SaveFileDialog { Filter = "PNG 圖片 (*.png)|*.png", FileName = $"CityLens-{Tabs.SelectedIndex + 1}.png" };
         if (dialog.ShowDialog(this) != true) return;
         try { SaveScreenshot(dialog.FileName); StatusText.Text = "畫面已儲存：" + dialog.FileName; }
@@ -248,6 +248,7 @@ public partial class MainWindow : Window
     }
     void SaveScreenshot(string path)
     {
+        if(!CanCaptureCurrentView) throw new InvalidOperationException("API 金鑰頁不提供程式內截圖。");
         var visual = DisplayOverlay.Visibility==Visibility.Visible ? WindowRoot : DashboardRoot;
         visual.UpdateLayout();
         double dpi = preferences.ExportDpi;
@@ -279,9 +280,11 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver6");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver7");
         Directory.CreateDirectory(folder);
         if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
+        if(Tabs.Items.Count!=5 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");
+        if(AirKey.IsVisible || WeatherKey.IsVisible || OfflineButton.IsVisible) throw new InvalidOperationException("設定控制項不應顯示於主頁");
         AirCounty.SelectedItem = "臺南市";
         if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
         AirCounty.SelectedIndex = 0;
@@ -358,11 +361,31 @@ public partial class MainWindow : Window
         OpenDisplaySettings_Click(this,new RoutedEventArgs());UpdateLayout();
         if(!LayoutChoice.IsVisible || DisplayOverlay.Visibility!=Visibility.Visible) throw new InvalidOperationException("齒輪設定未開啟");
         SaveScreenshot(Path.Combine(folder,"settings-panel.png"));
+        SettingsTabs.SelectedIndex=1;UpdateLayout();
+        if(!AirKey.IsVisible || !WeatherKey.IsVisible || !ApplyKeysButton.IsVisible || CanCaptureCurrentView || SettingsScreenshotButton.IsEnabled)
+            throw new InvalidOperationException("API 分頁或截圖保護失敗");
+        bool blocked=false;
+        string blockedPath=Path.Combine(folder,"api-must-not-exist.png");
+        try {SaveScreenshot(blockedPath);}catch(InvalidOperationException){blocked=true;}
+        if(!blocked || File.Exists(blockedPath)) throw new InvalidOperationException("API 頁面意外輸出圖片");
+        // Local-only placeholder values: never call the update handler with these values.
+        string savedAirKey=AirKey.Password,savedWeatherKey=WeatherKey.Password;
+        AirKey.Password="LOCAL-TEST-AIR";WeatherKey.Password="LOCAL-TEST-WEATHER";
+        CloseDisplaySettings_Click(this,new RoutedEventArgs());
+        OpenDisplaySettings_Click(this,new RoutedEventArgs());
+        if(AirKey.Password!="LOCAL-TEST-AIR" || WeatherKey.Password!="LOCAL-TEST-WEATHER") throw new InvalidOperationException("關閉設定遺失本次金鑰");
+        SaveDisplay();
+        if(File.ReadAllText(preferencesPath).Contains("LOCAL-TEST")) throw new InvalidOperationException("顯示設定不應保存金鑰");
+        AirKey.Password=savedAirKey;WeatherKey.Password=savedWeatherKey;
+        SettingsTabs.SelectedIndex=2;UpdateLayout();
+        if(!OfflineButton.IsVisible || AirKey.IsVisible || !CanCaptureCurrentView || !SettingsScreenshotButton.IsEnabled)
+            throw new InvalidOperationException("資料來源分頁或截圖狀態錯誤");
+        SaveScreenshot(Path.Combine(folder,"settings-sources.png"));
         CloseDisplaySettings_Click(this,new RoutedEventArgs());
         if(LayoutChoice.IsVisible || DisplayOverlay.Visibility!=Visibility.Collapsed) throw new InvalidOperationException("設定未關閉");
         var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
         if(MapView.LoadedTileCount!=0) throw new InvalidOperationException("自動測試不應下載道路圖磚");
-        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
+        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: five data/map main tabs and three gear settings tabs; settings hidden on main page; API fields/apply button in gear; API screenshot blocked before writing file; keys retained in memory across closing/reopening and excluded from display preferences; sources/offline button accessible; safe settings screenshots; navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
     }
 }

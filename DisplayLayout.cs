@@ -22,7 +22,7 @@ public partial class MainWindow
     DisplayPreferences preferences=new();
     readonly List<(Grid Host,ContentControl Chart,DataGrid Table,GridSplitter Split)> panes=new();
     bool displayReady;
-    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver6.json");
+    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver7.json");
     void InitializeDisplay()
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}
@@ -65,7 +65,14 @@ public partial class MainWindow
         DisplayOverlay.Visibility=Visibility.Visible;
         // Keep keyboard navigation inside the settings panel until it closes.
         KeyboardNavigation.SetTabNavigation(DisplayOverlay,KeyboardNavigationMode.Cycle);
-        LayoutChoice.Focus();
+        UpdateLayout();
+        (SettingsTabs.SelectedItem as TabItem)?.Focus();
+    }
+    bool CanCaptureCurrentView => DisplayOverlay.Visibility!=Visibility.Visible || SettingsTabs.SelectedIndex!=1;
+    void SettingsTab_Changed(object sender,SelectionChangedEventArgs e) {
+        if(SettingsScreenshotButton==null || e.Source!=SettingsTabs)return;
+        SettingsScreenshotButton.IsEnabled=CanCaptureCurrentView;
+        SettingsScreenshotButton.ToolTip=CanCaptureCurrentView?"儲存目前畫面":"API 金鑰頁不提供程式內截圖";
     }
     void CloseDisplaySettings_Click(object sender,RoutedEventArgs e) {
         DisplayOverlay.Visibility=Visibility.Collapsed;
