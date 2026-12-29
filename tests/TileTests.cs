@@ -20,7 +20,7 @@ static class TileTests
         var handler=new FakeHandler();
         handler.Respond=request=> {
             check(request.RequestUri!.AbsoluteUri=="https://tile.openstreetmap.org/17/109298/56930.png","OSM exact HTTPS tile endpoint");
-            check(request.Headers.UserAgent.ToString().Contains("CityLens/7.0") && request.Headers.Referrer==null && request.Headers.CacheControl==null,"Native app identity and cache-friendly headers");
+            check(request.Headers.UserAgent.ToString().Contains("CityLens/8.0") && request.Headers.Referrer==null && request.Headers.CacheControl==null,"Native app identity and cache-friendly headers");
             var response=new HttpResponseMessage(HttpStatusCode.OK){Content=new ByteArrayContent(png)};
             response.Headers.ETag=new EntityTagHeaderValue("\"tile-v1\"");
             response.Headers.CacheControl=new CacheControlHeaderValue{MaxAge=TimeSpan.FromHours(1)};

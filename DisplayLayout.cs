@@ -22,7 +22,7 @@ public partial class MainWindow
     DisplayPreferences preferences=new();
     readonly List<(Grid Host,ContentControl Chart,DataGrid Table,GridSplitter Split)> panes=new();
     bool displayReady;
-    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver7.json");
+    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver8.json");
     void InitializeDisplay()
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}

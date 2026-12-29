@@ -3,6 +3,11 @@ using System.Text.Json;
 using _2026_WpfApp6.Models;
 using _2026_WpfApp6.Services;
 
+if(args.Length==2 && args[0]=="--verify-credential-reload") {
+    var loaded=new ApiKeyStore(args[1]).Load();
+    Environment.ExitCode=loaded.Keys==new ApiKeys("SYNTHETIC-AIR-NOT-A-REAL-KEY","SYNTHETIC-WEATHER-NOT-A-REAL-KEY")?0:1;
+    return; // Never print credential values, even synthetic ones.
+}
 int count = 0;
 void Check(bool condition, string name) { if (!condition) throw new Exception("FAIL " + name); Console.WriteLine("PASS " + name); count++; }
 var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../"));
@@ -84,4 +89,5 @@ Check(ParkingNavigation.Destination(double.NaN,23)==null && ParkingNavigation.De
 Check(ParkingNavigation.Destination(22.991501,120.195621)==null,"Swapped navigation coordinates rejected");
 Check(ParkingNavigation.Destination(0,0)==null && ParkingNavigation.Destination(125,23)==null,"Out-of-range navigation coordinates rejected");
 Check(!directions.Query.Contains("origin") && !directions.Query.Contains("key="),"Navigation leaves origin to Google and includes no API secret");
+ApiKeyTests.Run(Check,output);
 Console.WriteLine($"All {count} checks passed.");

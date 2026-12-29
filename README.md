@@ -1,18 +1,18 @@
-# CityLens 城市觀測站 — ver7
+# CityLens 城市觀測站 — ver8
 
-由 ver6 將 API 金鑰與資料來源整合進右上角齒輪，主畫面僅保留四個資料分頁和地圖。齒輪內有「版面與顯示」「API 金鑰」「資料來源」；保留導航、道路底圖、詳細資料與匯出。
+由 ver7 新增記住與清除 API 金鑰，使用 Windows DPAPI CurrentUser 加密保存，啟動時自動載入。主畫面維持五個資料／地圖分頁，齒輪集中管理顯示、API 金鑰與資料來源。
 
 以 [ver1 AQI 範例](https://github.com/Tylerli543/2026_WpfApp6/tree/ver1) 為基礎的 WPF 期末專題。
 整合 **全臺 PM2.5 / AQI、縣市溫濕度預報、國道車流與臺南市停車資訊**。
 
-![整合齒輪設定](docs/screenshots-ver7/settings-panel.png)
+![整合齒輪設定](docs/screenshots-ver8/settings-panel.png)
 
 ## 快速開始
 
 需要 Windows 10/11、.NET 8 SDK（或支援 .NET 8 WPF 的 Visual Studio）。
 
 ```powershell
-git clone --branch ver7 https://github.com/Tylerli543/2026_WpfApp6.git
+git clone --branch ver8 https://github.com/Tylerli543/2026_WpfApp6.git
 cd 2026_WpfApp6
 dotnet restore 2026_WpfApp6.csproj
 dotnet run --project 2026_WpfApp6.csproj
@@ -22,20 +22,20 @@ Visual Studio 可直接開啟 `2026_WpfApp6.csproj`；舊版 Visual Studio 若�
 
 1. 程式啟動會讀取國道與臺南停車資料。
 2. 點右上角 ⚙ →「API 金鑰」，填入環境部及氣象署個人金鑰，按「套用並更新」。
-3. 金鑰只保留本次執行，不寫入檔案。也支援自行設定 `MOENV_API_KEY`、`CWA_API_KEY` 環境變數；不要把金鑰提交至 GitHub。
+3. 未勾選記住時，金鑰只保留本次執行；勾選後按「儲存金鑰」或「套用並更新」會加密保存。也支援自行設定 `MOENV_API_KEY`、`CWA_API_KEY` 環境變數；不要把金鑰提交至 GitHub。
 4. 空品沒有金鑰時，可由 ⚙ →「資料來源」按「載入上次快取／ver1 空品快照」觀看原專案離線資料，畫面會清楚標示非即時。
 5. 天氣沒有授權碼時正常程式不載入假資料；報告中的天氣畫面是明確標示的合成測試。
 
 ## 功能與作業要求
 
-| 作業要求 | ver7 實作 |
+| 作業要求 | ver8 實作 |
 |---|---|
 | 政府開放資料即時讀取 | 四個來源獨立非同步連線；手動更新、選用每 5 分鐘自動更新 |
 | 第三方元件 | OxyPlot.Wpf 2.2.0（MIT）橫條圖與雙軸折線圖 |
 | 選取部分資料存檔 | Ctrl/Shift 多列選取，匯出 UTF-8 BOM CSV 或含來源資訊的 JSON |
 | 自行擴增 | 縣市、行政區、道路篩選與搜尋；空品地區排行；溫濕度預報；車流與停車排行 |
 | 完整程式碼 | MainWindow、Models、Services、tests 與建置專案 |
-| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver7-report.pdf)、[程式碼附錄](docs/CityLens-ver7-source.pdf)、[原始截圖](docs/screenshots-ver7/) |
+| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver8-report.pdf)、[程式碼附錄](docs/CityLens-ver8-source.pdf)、[原始截圖](docs/screenshots-ver8/) |
 
 資料表保留全部篩選結果；排行圖顯示最高 12 筆，圖表可縮放。縣市圖使用目前篩選資料的測站算術平均，
 另提供 OpenStreetMap 道路底圖與 Natural Earth 離線海岸輪廓，也不將站點平均視為人口加權暴露量。AQI 與 PM2.5 保持分開單位。
@@ -63,7 +63,7 @@ API URL 與解析程式集中在 `Services/OpenDataService.cs`、`Services/DataP
 - 停車是「一般小型車」剩餘格位，未合併身障、婦幼、機車格位。費率與營業時間空白代表來源未提供，非免費或全天營業。
 - 空品逾 3 小時、國道逾 10 分鐘、停車逾 30 分鐘標為偏舊；門檻是本專題自訂提示。資料可能在一次下載中同時包含新舊紀錄。
 - 更新失敗保留上次畫面並標示失敗；不自動將快取冒充即時資料。
-- 快取位於 `%LOCALAPPDATA%/CityLensVer2/`，不含金鑰。政府資料快取需手動點擊載入；道路圖磚依有效期限自動重用。
+- 政府資料與道路快取位於 `%LOCALAPPDATA%/CityLensVer2/`，快取內容不含金鑰；記住金鑰另存為加密檔。政府資料快取需手動點擊載入；道路圖磚依有效期限自動重用。
 - CSV 每個欄位加引號並跳脫引號／換行，公式樣式外部文字加前置單引號。
 
 ## 匯出與截圖
@@ -86,8 +86,8 @@ dotnet run --project tests/CityLens.Tests.csproj
 dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 ```
 
-本次主程式編譯 0 警告、0 錯誤。測試工具完成 61 項檢查（含本機 tmp 的實際來源回應）；
-乾淨 clone 沒有 tmp 時執行 58 項離線檢查。測試還原曾出現 NU1900（NuGet 弱點清單連線失敗），不影響測試結果，亦不代表完成套件弱點稽核。
+本次主程式編譯 0 警告、0 錯誤。測試工具完成 75 項檢查（含本機 tmp 的實際來源回應）；
+乾淨 clone 沒有 tmp 時執行 72 項離線檢查。測試還原曾出現 NU1900（NuGet 弱點清單連線失敗），不影響測試結果，亦不代表完成套件弱點稽核。
 
 **實際連線狀態：** 國道與臺南停車已成功。環境部 ver1 既有與政府共用金鑰均回傳每日額度限制，因此改為個人金鑰。
 天氣無個人授權碼，僅完成官方欄位格式的合成資料解析與畫面測試，尚未完成實際授權連線驗證。
@@ -112,7 +112,7 @@ dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 
 ## 版本差異
 
-ver7 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
+ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
 舊 LiveCharts 0.9.7 改為 OxyPlot 2.2.0；舊 AQIdata 類別改為可空數值的 AirRow。
 移除原程式內嵌金鑰，並以明確的離線模式取代無聲降級。
 
@@ -126,11 +126,11 @@ ver7 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - 介面縮放提供 80 / 100 / 125 / 150 / 175 / 200%；空間不足時出現捲軸，不會改動 Windows 全域顯示設定。
 - 程式宣告 PerMonitorV2，跟隨 Windows 螢幕 DPI；齒輪面板顯示當前偵測值。介面縮放是額外的閱讀偏好。
 - PNG DPI 可選 96 / 144 / 192 / 300，實際改變輸出像素與 DPI metadata；例如 192 DPI 的像素寬度約為 96 DPI 的兩倍。截圖以版面邏輯尺寸輸出，不再重複乘上螢幕 DPI。
-- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver7.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
+- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver8.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
 - 測試通過：原 24 項資料檢查、左右／圖表優先配置、150% LayoutTransform、96/192/300 DPI 實際 PNG 尺寸與 metadata、設定檔讀寫還原。當前單螢幕偵測為 216 DPI；尚未實際在不同 DPI 的雙螢幕之間拖曳驗證。
 
-![臺灣測站地圖](docs/screenshots-ver7/5.png)
-![左右並排版面](docs/screenshots-ver7/6-layout.png)
+![臺灣測站地圖](docs/screenshots-ver8/5.png)
+![左右並排版面](docs/screenshots-ver8/6-layout.png)
 
 
 ## 四圖層資訊地圖
@@ -157,13 +157,13 @@ ver7 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 所有圖層詳細資料均保留取得時間、來源模式與原始資料時間／預報期間。色階為本專題視覺分組，並非官方健康或交通壅塞分級。
 
 新增程式：Services/MapData.cs 將四種來源轉成地圖標記；MapDashboard.cs 管理圖層、時間、篩選、詳細資料；TaiwanMap.cs 負責定位、繪製與點選。
-驗證：61 項資料／座標／圖層／匯出檢查通過（乾淨 clone 58 項），另完成四圖層 WPF 畫面與詳細資料選取、每圖層匯出、版面及 DPI 冒煙測試。
+驗證：75 項資料／座標／圖層／匯出檢查通過（乾淨 clone 72 項），另完成四圖層 WPF 畫面與詳細資料選取、每圖層匯出、版面及 DPI 冒煙測試。
 
-![國道車流地圖](docs/screenshots-ver7/map-2.png)
-![臺南停車場地圖](docs/screenshots-ver7/map-3.png)
+![國道車流地圖](docs/screenshots-ver8/map-2.png)
+![臺南停車場地圖](docs/screenshots-ver8/map-3.png)
 
 
-## ver7 街道底圖操作與驗證
+## ver8 街道底圖操作與驗證
 
 1. 開啟「臺灣資訊地圖」，切換「臺南停車場」。
 2. 用行政區或名稱／地址搜尋停車場，點選地圖標記或列表列。
@@ -179,11 +179,11 @@ ver7 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - 圖磚存在 `%LOCALAPPDATA%/CityLensVer2/osm-tiles/`，最少快取 7 天，過期採 ETag／Last-Modified 條件請求。斷線可顯示已快取圖磚；過期快取顯示舊快取提示，未快取區域顯示輪廓。
 - `Services/WebMercator.cs` 負責座標；`Services/StreetTileCache.cs` 負責 HTTP 與快取；`TaiwanMap.cs` 負責可視範圍、縮放與標記。
 - 底圖延續 16 項離線測試，使用模擬 HTTP 回應檢查投影、快取命中、七天期限、304、斷線、錯誤圖片與取消。測試不連線 OSM。
-- 實際互動驗證：海安路地下停車場定位 z17，可見海安路、民生路等街道名稱，右側顯示地址、格位及來源時間。街道實際畫面見 [ver6 互動截圖](docs/screenshots-ver6/street-parking.png)；ver7 延續同一底圖功能。
-- 自動 WPF 驗證：四圖層、所選資料詳情及匯出、z17 定位與 z5／z19 邊界、DPI／縮放／配置設定。詳見 `docs/screenshots-ver7/verification.txt`。自動截圖不下載道路圖磚，因此其餘地圖圖例為輪廓；不應拿來當道路連線驗證。
+- 實際互動驗證：海安路地下停車場定位 z17，可見海安路、民生路等街道名稱，右側顯示地址、格位及來源時間。街道實際畫面見 [ver6 互動截圖](docs/screenshots-ver6/street-parking.png)；ver8 延續同一底圖功能。
+- 自動 WPF 驗證：四圖層、所選資料詳情及匯出、z17 定位與 z5／z19 邊界、DPI／縮放／配置設定。詳見 `docs/screenshots-ver8/verification.txt`。自動截圖不下載道路圖磚，因此其餘地圖圖例為輪廓；不應拿來當道路連線驗證。
 
 
-## ver7 停車導航與齒輪設定
+## ver8 停車導航與齒輪設定
 
 - 在「臺南停車場」資料表選取一列，按「Google 地圖導航」；或在「臺灣資訊地圖」切換臺南停車圖層，點選標記／列表列，再按詳細資料下方的導航按鈕。
 - 導航依目前選取列的經緯度設定目的地；不使用剩餘格位最多的場站或其他列。多選時仍以目前焦點選取列（SelectedItem）為目的地，按鈕提示會顯示名稱。
@@ -192,14 +192,14 @@ ver7 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - Windows 瀏覽器通常顯示路線預覽；是否提供逐向導航依裝置與 Google 地圖功能而定。停車場資料座標不一定等於出入口，出發前請確認入口與路線。[Google 官方 URL 文件](https://developers.google.com/maps/documentation/urls/get-started)
 - 右上角 **⚙** 開啟「設定」後選擇「版面與顯示」，包含上下／左右／圖表優先、80–200% 縮放、96／144／192／300 PNG DPI、當前螢幕 DPI 與還原版面。主頁平時不顯示這些選項。
 - 變更立即套用並保存；按「完成」、✕ 或 Esc 關閉。設定面板不跟隨內容縮放，放大內容時仍能調整設定。
-- 新增 7 項導航測試，驗證座標順序、URL 編碼、不同小數文化、缺值／非法座標與不帶起點／金鑰。合計本機 61 項、乾淨 clone 58 項。
+- 新增 7 項導航測試，驗證座標順序、URL 編碼、不同小數文化、缺值／非法座標與不帶起點／金鑰。合計本機 75 項、乾淨 clone 72 項。
 - WPF 自動測試涵蓋兩個導航入口的啟用／停用、切換圖層清除導航、齒輪面板預設收合／開啟／關閉及原版面 DPI 檢查。測試不會自動啟動瀏覽器。
 - ver6 實際互動已確認海安路地下停車場導航按鈕開啟 Microsoft Edge 的 Google 地圖路線頁，也確認齒輪與 Esc 關閉；未進行實際行車導航。
 
-![齒輪設定面板](docs/screenshots-ver7/settings-panel.png)
+![齒輪設定面板](docs/screenshots-ver8/settings-panel.png)
 
 
-## ver7 整合設定入口
+## ver8 整合設定入口
 
 主畫面僅保留「空品與地區分布」「溫濕度與天氣」「國道車流」「臺南停車場」「臺灣資訊地圖」。原本的「設定與資料來源」主分頁已移除。
 
@@ -208,13 +208,32 @@ ver7 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 | 設定分頁 | 內容 |
 |---|---|
 | 版面與顯示 | 版面配置、介面縮放、PNG DPI、螢幕 DPI、還原版面 |
-| API 金鑰 | 環境部／氣象署密碼欄位、金鑰申請連結、套用並更新 |
+| API 金鑰 | 環境部／氣象署密碼欄位、記住／儲存／清除、金鑰申請連結、套用並更新 |
 | 資料來源 | 四個政府資料集、OpenStreetMap／Natural Earth 來源、資料解讀、離線載入及匯出說明 |
 
-設定面板可捲動，底部直接顯示更新／載入狀態；「完成」、✕ 或 Esc 關閉後回到原本資料頁。關閉、重開或切換設定分頁不會清空本次金鑰。金鑰仍只保留在記憶體，顯示偏好存於 `display-ver7.json`。
+設定面板可捲動，底部直接顯示更新／載入狀態；「完成」、✕ 或 Esc 關閉後回到原本資料頁。關閉、重開或切換設定分頁不會清空本次金鑰。未記住的金鑰只保留在記憶體；記住的金鑰另以 DPAPI 加密檔保存，顯示偏好存於 `display-ver8.json`。
 
 API 分頁停用面板的截圖按鈕，內部輸出函式亦會拒絕產生 API 頁面圖片。這只限制程式自己的 PNG 功能，不會封鎖作業系統截圖。
 
-驗證：主程式建置成功；原 61 項資料／圖磚／導航測試通過。WPF 另驗證五個主分頁、三個設定分頁、API 控制項可見性、金鑰關閉重開保留、金鑰不寫入顯示設定、API 圖片輸出拒絕、資料來源與離線入口，以及原有四圖層、匯出、導航、版面與 DPI 回歸檢查。實際授權 API 連線仍須個人金鑰。
+驗證：主程式建置成功；本次 75 項資料／圖磚／導航／金鑰測試通過。WPF 另驗證五個主分頁、三個設定分頁、API 控制項可見性、金鑰關閉重開保留、金鑰不寫入顯示設定、API 圖片輸出拒絕、資料來源與離線入口，以及原有四圖層、匯出、導航、版面與 DPI 回歸檢查。實際授權 API 連線仍須個人金鑰。
 
-![齒輪資料來源](docs/screenshots-ver7/settings-sources.png)
+![齒輪資料來源](docs/screenshots-ver8/settings-sources.png)
+
+
+## ver8 記住與清除 API 金鑰
+
+1. 點 **⚙ → API 金鑰**，輸入環境部及／或氣象署金鑰。
+2. 勾選「記住 API 金鑰（此 Windows 帳戶）」，按「儲存金鑰」；按「套用並更新」也會依勾選狀態保存並更新資料。
+3. 下次啟動自動讀取已儲存內容並更新資料，不用重新輸入。勾選本身不會立即保存；需按上述其中一個按鈕。
+4. 取消勾選會移除已儲存檔，保留目前輸入供本次使用。按「清除已儲存金鑰」會移除儲存檔、清空兩個欄位並取消勾選。
+5. 兩欄均空白再儲存也會移除儲存檔；只填其中一欄時，另一欄保持空白。
+
+儲存位置：`%LOCALAPPDATA%/CityLensVer2/api-keys.dpapi`。使用 Windows DPAPI `CurrentUser`，不以明文 JSON 保存，也不將加密檔放入 GitHub／發佈包。寫入先產生加密暫存檔，再替換原檔；無法儲存或清除會明示失敗，不顯示金鑰內容。顯示偏好與政府資料快取仍不含金鑰。
+
+啟動優先順序：有可讀的儲存檔時，使用整份已儲存內容；沒有或無法讀取時才讀取 `MOENV_API_KEY`／`CWA_API_KEY`。清除功能不修改 Windows 環境變數，所以如果你另設環境變數，下次仍可能從環境變數載入。
+
+保護範圍是 Windows 使用者帳戶，不代表同帳戶的其他程式無法讀取，也不應將此檔當成可攜式備份。官方參考：[Microsoft ProtectedData](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata)、[DataProtectionScope](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope)。API 分頁維持程式內截圖保護。
+
+驗證新增 14 項金鑰保存檢查，使用合成值與獨立暫存目錄，包括另一個程序重新載入、內容替換、空欄位、環境變數優先順序、清除、讀取損壞檔及寫入失敗。合計本機 75 項、乾淨 clone 72 項；測試專案需 Windows 與 .NET 8 Desktop Runtime。WPF 另外確認記住、儲存、自動載入、取消記住及清除按鈕的行為。
+
+`--capture-report` 使用獨立金鑰測試檔，忽略實際儲存金鑰與環境變數，不會覆寫個人金鑰。空品／天氣截圖仍為清楚標示的歷史／合成資料。來源 API 的有效金鑰驗證需自行完成。

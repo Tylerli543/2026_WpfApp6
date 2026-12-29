@@ -1,4 +1,4 @@
-<Window x:Class="_2026_WpfApp6.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:local="clr-namespace:_2026_WpfApp6" Title="CityLens 城市觀測站 · ver7" Width="1440" Height="960" MinWidth="1120" MinHeight="760" Background="#F2F5F8" FontFamily="Microsoft JhengHei UI" FontSize="14" Loaded="Window_Loaded" UseLayoutRounding="True" SnapsToDevicePixels="True" PreviewKeyDown="Window_PreviewKeyDown">
+<Window x:Class="_2026_WpfApp6.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:oxy="http://oxyplot.org/wpf" xmlns:local="clr-namespace:_2026_WpfApp6" Title="CityLens 城市觀測站 · ver8" Width="1440" Height="960" MinWidth="1120" MinHeight="760" Background="#F2F5F8" FontFamily="Microsoft JhengHei UI" FontSize="14" Loaded="Window_Loaded" UseLayoutRounding="True" SnapsToDevicePixels="True" PreviewKeyDown="Window_PreviewKeyDown">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Padding" Value="15,8"/><Setter Property="Margin" Value="4"/><Setter Property="Background" Value="#E8F3F1"/><Setter Property="Foreground" Value="#126B61"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/></Style>
 <Style TargetType="TextBox"><Setter Property="Padding" Value="9,6"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
@@ -77,10 +77,14 @@
 <TextBlock Text="介面縮放調整閱讀大小；PNG DPI 影響圖片輸出解析度，不更改 Windows 顯示設定。" Style="{StaticResource Note}"/>
 <Button Content="還原版面" HorizontalAlignment="Left" Click="ResetLayout_Click"/></StackPanel></ScrollViewer></TabItem>
 <TabItem Header="API 金鑰"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="10,8"><TextBlock Text="API 設定" FontSize="23" FontWeight="Bold"/>
-<TextBlock Text="金鑰只保留在本次執行記憶體；也可自行設定 MOENV_API_KEY 與 CWA_API_KEY 環境變數。" Style="{StaticResource Note}"/>
+<TextBlock Text="可記住金鑰，下次自動載入；未儲存時也可使用 MOENV_API_KEY 與 CWA_API_KEY 環境變數。" Style="{StaticResource Note}"/>
 <TextBlock Text="環境部個人 API 金鑰" Margin="0,12,0,6"/><PasswordBox x:Name="AirKey" Padding="8" HorizontalAlignment="Stretch"/>
 <TextBlock Text="中央氣象署 API 授權碼" Margin="0,12,0,6"/><PasswordBox x:Name="WeatherKey" Padding="8" HorizontalAlignment="Stretch"/>
-<WrapPanel Margin="0,10"><Button x:Name="ApplyKeysButton" Content="套用並更新" Click="Refresh_Click"/><Button Content="環境部金鑰申請" Tag="https://data.moenv.gov.tw/" Click="OpenLink_Click"/><Button Content="氣象署授權碼申請" Tag="https://opendata.cwa.gov.tw/" Click="OpenLink_Click"/></WrapPanel>
+<CheckBox x:Name="RememberApiKeys" Content="記住 API 金鑰（此 Windows 帳戶）" Margin="0,18,0,6" Checked="RememberApiKeys_Changed" Unchecked="RememberApiKeys_Changed"/>
+<TextBlock Text="勾選後按儲存；取消勾選會移除已儲存的金鑰，保留本次輸入。" Style="{StaticResource Note}"/>
+<WrapPanel><Button x:Name="SaveApiKeysButton" Content="儲存金鑰" Click="SaveApiKeys_Click"/><Button x:Name="ClearApiKeysButton" Content="清除已儲存金鑰" Click="ClearApiKeys_Click"/></WrapPanel>
+<TextBlock x:Name="KeyStorageStatus" Style="{StaticResource Note}"/>
+<WrapPanel Margin="0,10"><Button x:Name="ApplyKeysButton" Content="套用並更新" Click="ApplyApiKeys_Click"/><Button Content="環境部金鑰申請" Tag="https://data.moenv.gov.tw/" Click="OpenLink_Click"/><Button Content="氣象署授權碼申請" Tag="https://opendata.cwa.gov.tw/" Click="OpenLink_Click"/></WrapPanel>
 </StackPanel></ScrollViewer></TabItem>
 <TabItem Header="資料來源"><ScrollViewer x:Name="SourcesScroll" VerticalScrollBarVisibility="Auto"><StackPanel Margin="10,8"><TextBlock Text="資料來源與範圍" FontSize="21" FontWeight="Bold" Margin="0,15,0,8"/>
 <WrapPanel><Button Content="環境部 · 全臺 AQI / PM2.5" Tag="https://data.gov.tw/dataset/40448" Click="OpenLink_Click"/><Button Content="氣象署 · F-D0047-091" Tag="https://opendata.cwa.gov.tw/dataset/forecast/F-D0047-091" Click="OpenLink_Click"/><Button Content="高速公路局 · VD 動態" Tag="https://data.gov.tw/dataset/37662" Click="OpenLink_Click"/><Button Content="臺南市 · 停車場剩餘車位" Tag="https://data.gov.tw/dataset/102772" Click="OpenLink_Click"/></WrapPanel>
@@ -91,6 +95,6 @@
 </StackPanel></ScrollViewer></TabItem>
 </TabControl>
 <StackPanel Grid.Row="2" Margin="0,12,0,0"><TextBlock Text="{Binding Text, ElementName=StatusText}" Style="{StaticResource Note}" MaxHeight="65" TextTrimming="CharacterEllipsis"/>
-<WrapPanel HorizontalAlignment="Right"><Button x:Name="SettingsScreenshotButton" Content="儲存畫面 PNG" Click="Screenshot_Click"/><Button Content="完成" Click="CloseDisplaySettings_Click"/></WrapPanel><TextBlock Text="按 Esc 也可關閉；API 金鑰只保留在本次執行記憶體。" Style="{StaticResource Note}"/></StackPanel>
+<WrapPanel HorizontalAlignment="Right"><Button x:Name="SettingsScreenshotButton" Content="儲存畫面 PNG" Click="Screenshot_Click"/><Button Content="完成" Click="CloseDisplaySettings_Click"/></WrapPanel><TextBlock Text="按 Esc 也可關閉；金鑰記住與清除請到 API 金鑰分頁。" Style="{StaticResource Note}"/></StackPanel>
 </Grid></Border></Grid>
 </Grid></Window>

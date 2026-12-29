@@ -368,3 +368,6 @@ artifacts/
 .env
 appsettings.local.json
 *.user-secrets.json
+
+# Local encrypted API credentials (never publish)
+**/api-keys.dpapi*
