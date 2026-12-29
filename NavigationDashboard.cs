@@ -20,6 +20,7 @@ public partial class MainWindow
         ParkingNavigateButton.IsEnabled=SelectedParkingDestination!=null;
         MapNavigateButton.Visibility=ActiveLayer==MapLayer.Parking?Visibility.Visible:Visibility.Collapsed;
         MapNavigateButton.IsEnabled=SelectedMapDestination!=null;
+        MapStreetButton.IsEnabled=MapGrid.SelectedItem is MapMarker {Located:true,Approximate:false};
         ParkingNavigateButton.ToolTip=ParkingGrid.SelectedItem is ParkingRow p && SelectedParkingDestination!=null
             ? $"開啟 Google 地圖：{p.Name}" : "請選取有有效座標的停車場";
         MapNavigateButton.ToolTip=MapGrid.SelectedItem is MapMarker m && SelectedMapDestination!=null

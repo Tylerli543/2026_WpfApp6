@@ -8,6 +8,19 @@ using System.Text.Json;
 namespace _2026_WpfApp6.Services;
 public static class ExportService
 {
+    public static void WriteMap(string path,List<MapMarker> rows)
+    {
+        if(rows.Count==0)throw new InvalidOperationException("請先選取要匯出的資料列。");
+        if(Path.GetExtension(path).Equals(".json",StringComparison.OrdinalIgnoreCase)) {
+            var sources=rows.Select(r=>new{r.LayerName,r.Source,r.Mode,r.Retrieved}).Distinct().ToList();
+            File.WriteAllText(path,JsonSerializer.Serialize(new{Mode="地圖選取列（來源與時間逐列保留）",ExportedAt=DateTimeOffset.Now,Count=rows.Count,Sources=sources,Rows=rows},OpenDataService.JsonOptions),new UTF8Encoding(true));
+            return;
+        }
+        var properties=typeof(MapMarker).GetProperties();
+        var sb=new StringBuilder();sb.AppendLine(string.Join(",",properties.Select(p=>CsvCell(p.Name))));
+        foreach(var row in rows)sb.AppendLine(string.Join(",",properties.Select(p=>CsvCell(p.GetValue(row)))));
+        File.WriteAllText(path,sb.ToString(),new UTF8Encoding(true));
+    }
     public static string CsvCell(object? value)
     {
         var text = value is IFormattable f ? f.ToString(null, CultureInfo.InvariantCulture) : value?.ToString() ?? "";

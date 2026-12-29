@@ -102,4 +102,5 @@ Check(!directions.Query.Contains("origin") && !directions.Query.Contains("key=")
 ApiKeyTests.Run(Check,output);
 await Ver9Tests.Run(Check,root);
 Ver10Tests.Run(Check,root,output);
+Ver11Tests.Run(Check,output);
 Console.WriteLine($"All {count} checks passed.");

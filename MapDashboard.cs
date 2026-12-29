@@ -12,10 +12,12 @@ public partial class MainWindow
     record ForecastOption(DateTimeOffset Start) { public string Label => Start.ToString("MM/dd HH:mm") + " 起 (+08)"; }
     bool mapReady, mapUpdating;
     MapLayer ActiveLayer => (MapLayer)Math.Max(0,MapLayerChoice.SelectedIndex);
+    bool Comparing=>ActiveLayer==MapLayer.Comparison;
+    List<MapLayer> EnabledComparisonLayers=>MapComparison.Layers.Where(l=>l switch{MapLayer.Air=>OverlayAir.IsChecked==true,MapLayer.Wind=>OverlayWind.IsChecked==true,_=>OverlayFire.IsChecked==true}).ToList();
     List<MapMarker> mapRows=new();
     readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.Load(Path.Combine(AppContext.BaseDirectory,"Assets","tainan-district-points.json"));
     void InitializeMap() {
-        MapLayerChoice.SelectedIndex=0;
+        MapLayerChoice.SelectedIndex=(int)MapLayer.Comparison;
         mapReady=true;
         Closed+=(_,_)=>MapView.Close();
         MapView.MarkerSelected+=marker=>{
@@ -23,7 +25,7 @@ public partial class MainWindow
             MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();
         };
         MapGrid.SelectionChanged+=(_,_)=>{
-            if(MapGrid.SelectedItem is MapMarker marker) {MapView.Focus(marker);MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();}
+            if(MapGrid.SelectedItem is MapMarker marker) {if(!mapUpdating)MapView.Focus(marker);MapDetail.Text=marker.Details;MapDetailScroll.ScrollToTop();}
             UpdateNavigation();
         };
         RenderMap();
@@ -32,8 +34,9 @@ public partial class MainWindow
         if(!mapReady || mapUpdating)return;
         mapUpdating=true;MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
         RenderMap();MapView.Reset();
-        if(ActiveLayer is MapLayer.Parking or MapLayer.Fire) {MapView.UpdateLayout();MapView.FitRows();}
+        if(ActiveLayer is MapLayer.Parking or MapLayer.Fire or MapLayer.Comparison) {MapView.UpdateLayout();MapView.FitRows();}
     }
+    void OverlayLayer_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating)RenderMap();}
     void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating)RenderMap();}
     void MapFilter_Changed(object sender,SelectionChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
     void MapSearch_Changed(object sender,TextChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
@@ -65,8 +68,8 @@ public partial class MainWindow
             MapTime.SelectedItem=MapTime.Items.Cast<ForecastOption>().FirstOrDefault(o=>o.Start==(previous??initial))??MapTime.Items.Cast<ForecastOption>().FirstOrDefault();
             MapTime.IsEnabled=ActiveLayer==MapLayer.Weather;
             MapTime.Visibility=ActiveLayer==MapLayer.Weather?Visibility.Visible:Visibility.Collapsed;
-            MapFireSmokeOnly.Visibility=ActiveLayer==MapLayer.Fire?Visibility.Visible:Visibility.Collapsed;
-            MapStreetButton.IsEnabled=ActiveLayer!=MapLayer.Fire;
+            MapOverlayControls.Visibility=Comparing?Visibility.Visible:Visibility.Collapsed;
+            MapFireSmokeOnly.Visibility=ActiveLayer==MapLayer.Fire||(Comparing&&OverlayFire.IsChecked==true)?Visibility.Visible:Visibility.Collapsed;
             var start=(MapTime.SelectedItem as ForecastOption)?.Start;
             var all=ActiveLayer switch {
                 MapLayer.Weather=>MapData.Weather(weather,start),
@@ -74,22 +77,33 @@ public partial class MainWindow
                 MapLayer.Parking=>MapData.Parking(parking),
                 MapLayer.Wind=>MapData.Wind(air),
                 MapLayer.Fire=>MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true),
+                MapLayer.Comparison=>MapComparison.Combine(MapData.Air(air).Concat(MapData.Wind(air)).Concat(MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true)),EnabledComparisonLayers),
                 _=>MapData.Air(air)
             };
-            string previousGroup=MapGroup.SelectedItem as string??"全部";
-            var groups=new[]{"全部"}.Concat(all.Select(r=>r.Group).Distinct().OrderBy(x=>x)).ToList();
+            string previousGroup=MapGroup.SelectedItem as string??(Comparing?"臺南市":"全部");
+            var groups=new[]{"全部"}.Concat(all.Select(r=>Comparing?MapComparison.Region(r):r.Group).Distinct().OrderBy(x=>x)).ToList();
             MapGroup.ItemsSource=groups;MapGroup.SelectedItem=groups.Contains(previousGroup)?previousGroup:"全部";
             string group=(string)MapGroup.SelectedItem;
-            mapRows=all.Where(r=>(group=="全部"||r.Group==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
-            MapView.SetRows(mapRows,ActiveLayer);
+            mapRows=Comparing?MapComparison.Filter(all,group,MapSearch.Text):all.Where(r=>(group=="全部"||r.Group==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
+            MapView.SetRows(mapRows,ActiveLayer,Comparing?EnabledComparisonLayers:null);
             MapGrid.ItemsSource=mapRows;
             var sourceStatus=ActiveLayer switch{MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,MapLayer.Fire=>FireStatus.Text,_=>AirStatus.Text};
             MapStatus.Text=$"{sourceStatus}\n篩選 {mapRows.Count} 筆；無有效座標 {mapRows.Count(r=>!r.Located)} 筆（僅列於表格）。色階為專題視覺分組。";
             if(ActiveLayer==MapLayer.Fire)MapStatus.Text=$"{sourceStatus.Split('\n')[0]}\n彙整 {mapRows.Count} 區／{mapRows.Sum(r=>r.Value??0)} 筆案件；無代表點 {mapRows.Count(r=>!r.Located)} 區。\n菱形為行政區代表點，非事故現場。筆數非災情等級；點選查看案件，詳細區可捲動。";
             if(ActiveLayer==MapLayer.Wind)MapStatus.Text+="\n風速以色彩分組；箭頭指向風吹去方向。圓點為靜風或方向資料不足；舊資料請看發布時間。";
+            if(Comparing) {
+                var enabled=EnabledComparisonLayers;
+                var lines=new List<string>();
+                if(enabled.Contains(MapLayer.Air)||enabled.Contains(MapLayer.Wind))lines.Add("空品／風場："+AirStatus.Text.Split('\n')[0]);
+                if(enabled.Contains(MapLayer.Fire))lines.Add("消防："+FireStatus.Text.Split('\n')[0]);
+                lines.Add(enabled.Count==0?"尚未勾選圖層；請勾選上方空品、風場或消防。":string.Join(" · ",enabled.Select(l=>$"{MapData.LayerName(l)} {mapRows.Count(r=>r.Layer==l)} 筆"))+$" · 無座標 {mapRows.Count(r=>!r.Located)} 筆");
+                lines.Add("不同時間資料僅供對照，不代表污染因果；消防為行政區代表點。風標記右上微移並連回測站，匯出座標不變。");
+                MapStatus.Text=string.Join("\n",lines);
+            }
             MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==selectedId);
+            MapView.SelectStation((MapGrid.SelectedItem as MapMarker)?.Id);
             MapDetail.Text=(MapGrid.SelectedItem as MapMarker)?.Details ??
-                (mapRows.Count==0?"尚無符合資料。請更新來源、設定 API 金鑰或調整篩選。":"點選地圖標記或列表列查看詳細資料。\n滾輪縮放、左鍵拖曳；重疊標記可放大或由列表選取。");
+                (mapRows.Count==0?(Comparing&&EnabledComparisonLayers.Count==0?"未勾選任何圖層。":"尚無符合資料。請更新來源、設定 API 金鑰或調整篩選。"):"點選地圖標記或列表列查看詳細資料。\n滾輪縮放、左鍵拖曳；重疊標記可連續點選輪替，或由列表選取。");
         } finally {mapUpdating=false;UpdateNavigation();}
     }
 }

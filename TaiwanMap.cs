@@ -25,6 +25,8 @@ public sealed class TaiwanMap : FrameworkElement
     CancellationTokenSource? request;
     List<MapMarker> rows=new();
     MapLayer layer;
+    HashSet<MapLayer> visibleLayers=new();
+    double BottomInset=>layer==MapLayer.Comparison?116:68;
     int zoom=7,generation;
     double centerLon=120.2,centerLat=24.1;
     Point down,last;
@@ -38,7 +40,7 @@ public sealed class TaiwanMap : FrameworkElement
     public int ZoomLevel=>zoom;
     public int LoadedTileCount=>images.Count;
     public string TileStatus=>tileStatus;
-    Point ScreenCenter=>new(ActualWidth/2,(ActualHeight-20)/2);
+    Point ScreenCenter=>new(ActualWidth/2,(48+ActualHeight-BottomInset)/2);
     public TaiwanMap() {
         ClipToBounds=true;Cursor=Cursors.Hand;
         try {
@@ -56,7 +58,7 @@ public sealed class TaiwanMap : FrameworkElement
         SizeChanged+=(_,_)=>ViewChanged();
         MouseWheel+=(_,e)=>{ZoomAt(e.Delta>0?1:-1,e.GetPosition(this));e.Handled=true;};
         MouseLeftButtonDown+=(_,e)=>{
-            down=last=e.GetPosition(this);if(down.Y<48||down.Y>ActualHeight-68)return;
+            down=last=e.GetPosition(this);if(down.Y<48||down.Y>ActualHeight-BottomInset)return;
             dragging=true;request?.Cancel();debounce.Stop();CaptureMouse();e.Handled=true;
         };
         MouseMove+=(_,e)=>{if(dragging){
@@ -66,7 +68,7 @@ public sealed class TaiwanMap : FrameworkElement
         MouseLeftButtonUp+=(_,e)=>{
             if(!dragging)return;dragging=false;ReleaseMouseCapture();
             var pos=e.GetPosition(this);
-            if((pos-down).Length<5 && pos.Y>48 && pos.Y<ActualHeight-68) {
+            if((pos-down).Length<5 && pos.Y>48 && pos.Y<ActualHeight-BottomInset) {
                 SelectAt(pos);
             }
             ViewChanged();
@@ -77,9 +79,9 @@ public sealed class TaiwanMap : FrameworkElement
     void ReadPolygon(JsonElement polygon){
         foreach(var ring in polygon.EnumerateArray())rings.Add(ring.EnumerateArray().Select(p=>new Point(p[0].GetDouble(),p[1].GetDouble())).ToList());
     }
-    public void SetRows(IEnumerable<MapMarker> values,MapLayer selectedLayer){rows=values.ToList();layer=selectedLayer;InvalidateVisual();}
+    public void SetRows(IEnumerable<MapMarker> values,MapLayer selectedLayer,IEnumerable<MapLayer>? enabled=null){rows=values.ToList();layer=selectedLayer;visibleLayers=(enabled??new[]{selectedLayer}).ToHashSet();hits.Clear();InvalidateVisual();}
     public void SelectStation(string? id){selected=id;InvalidateVisual();}
-    internal Point MarkerPosition(MapMarker marker)=>Project(marker.Longitude!.Value,marker.Latitude!.Value);
+    internal Point MarkerPosition(MapMarker marker){var offset=MapComparison.Offset(marker,layer==MapLayer.Comparison);return Project(marker.Longitude!.Value,marker.Latitude!.Value)+new Vector(offset.X,offset.Y);}
     internal bool SelectAt(Point position){
         var close=hits.Where(h=>(h.Point-position).Length<16).OrderBy(h=>(h.Point-position).Length).ToList();
         if(close.Count==0)return false;
@@ -112,15 +114,15 @@ public sealed class TaiwanMap : FrameworkElement
         var pts=rows.Where(r=>r.Located).Select(r=>WebMercator.Project(r.Longitude!.Value,r.Latitude!.Value,0)).ToList();
         if(pts.Count==0){Reset();return;}
         double x=(pts.Min(p=>p.X)+pts.Max(p=>p.X))/2,y=(pts.Min(p=>p.Y)+pts.Max(p=>p.Y))/2;
-        double scale=Math.Min(Math.Max(100,ActualWidth-80)/Math.Max(0.002,pts.Max(p=>p.X)-pts.Min(p=>p.X)),Math.Max(100,ActualHeight-190)/Math.Max(0.002,pts.Max(p=>p.Y)-pts.Min(p=>p.Y)));
-        zoom=Math.Clamp((int)Math.Floor(Math.Log2(scale)),5,layer==MapLayer.Fire?11:17);
+        double scale=Math.Min(Math.Max(100,ActualWidth-100)/Math.Max(0.002,pts.Max(p=>p.X)-pts.Min(p=>p.X)),Math.Max(100,ActualHeight-BottomInset-122)/Math.Max(0.002,pts.Max(p=>p.Y)-pts.Min(p=>p.Y)));
+        zoom=Math.Clamp((int)Math.Floor(Math.Log2(scale)),5,rows.Any(r=>r.Approximate)?11:17);
         SetCenter(x*Math.Pow(2,zoom),y*Math.Pow(2,zoom));ViewChanged();
     }
     public void Focus(MapMarker marker){
         selected=marker.Id;
         if(marker.Located){
-            var p=Project(marker.Longitude!.Value,marker.Latitude!.Value);
-            if(p.X<20||p.X>ActualWidth-20||p.Y<65||p.Y>ActualHeight-85){centerLon=marker.Longitude.Value;centerLat=marker.Latitude.Value;ViewChanged();}
+            var p=MarkerPosition(marker);
+            if(p.X<20||p.X>ActualWidth-20||p.Y<65||p.Y>ActualHeight-BottomInset-17){centerLon=marker.Longitude!.Value;centerLat=marker.Latitude!.Value;ViewChanged();}
         }
         InvalidateVisual();
     }
@@ -134,7 +136,7 @@ public sealed class TaiwanMap : FrameworkElement
         var c=WebMercator.Project(centerLon,centerLat,zoom);
         double left=c.X-ScreenCenter.X,top=c.Y-ScreenCenter.Y;
         int n=1<<zoom;
-        for(int y=Math.Max(0,(int)Math.Floor((top+48)/256));y<=Math.Min(n-1,(int)Math.Floor((top+ActualHeight-68)/256));y++)
+        for(int y=Math.Max(0,(int)Math.Floor((top+48)/256));y<=Math.Min(n-1,(int)Math.Floor((top+ActualHeight-BottomInset)/256));y++)
         for(int x=Math.Max(0,(int)Math.Floor(left/256));x<=Math.Min(n-1,(int)Math.Floor((left+ActualWidth)/256));x++)
             list.Add(new(zoom,x,y,x*256-left,y*256-top));
         return list;
@@ -186,7 +188,7 @@ public sealed class TaiwanMap : FrameworkElement
     protected override void OnRender(DrawingContext dc){
         base.OnRender(dc);
         dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(230,242,248)),null,new Rect(RenderSize));
-        dc.PushClip(new RectangleGeometry(new Rect(0,48,ActualWidth,Math.Max(0,ActualHeight-116))));
+        dc.PushClip(new RectangleGeometry(new Rect(0,48,ActualWidth,Math.Max(0,ActualHeight-BottomInset-48))));
         foreach(var ring in rings){
             if(ring.Count<3)continue;
             var geometry=new StreamGeometry();
@@ -196,12 +198,13 @@ public sealed class TaiwanMap : FrameworkElement
         if(streetsEnabled)foreach(var tile in VisibleTiles())if(images.TryGetValue(tile.Key,out var image))dc.DrawImage(image.Bitmap,new Rect(tile.Left,tile.Top,256,256));
         hits.Clear();
         foreach(var row in rows.Where(r=>r.Located).OrderBy(r=>r.Id==selected)){
-            var p=Project(row.Longitude!.Value,row.Latitude!.Value);
-            if(p.X<0||p.X>ActualWidth||p.Y<48||p.Y>ActualHeight-68)continue;
-            double radius=row.Id==selected?8:layer==MapLayer.Traffic?4:6;
+            var p=MarkerPosition(row);
+            if(p.X<0||p.X>ActualWidth||p.Y<48||p.Y>ActualHeight-BottomInset)continue;
+            if(layer==MapLayer.Comparison&&row.Layer==MapLayer.Wind)dc.DrawLine(new Pen(Brushes.SlateGray,0.8),Project(row.Longitude!.Value,row.Latitude!.Value),p);
+            double radius=row.Id==selected?8:row.Layer==MapLayer.Traffic?4:6;
             var fill=new SolidColorBrush((Color)ColorConverter.ConvertFromString(row.Color));
             var outline=new Pen(row.Id==selected?Brushes.Black:Brushes.White,row.Id==selected?3:1.3);
-            if(layer==MapLayer.Wind && WindDisplay.Arrow(row.DirectionDegrees,row.Value) is var arrow && arrow.HasValue){
+            if(row.Layer==MapLayer.Wind && WindDisplay.Arrow(row.DirectionDegrees,row.Value) is var arrow && arrow.HasValue){
                 var v=new Vector(arrow.Value.X,arrow.Value.Y);var side=new Vector(-v.Y,v.X);
                 var geometry=new StreamGeometry();
                 using(var g=geometry.Open()){
@@ -209,14 +212,14 @@ public sealed class TaiwanMap : FrameworkElement
                     g.PolyLineTo(new[]{p+v*3+side*6,p+v*3+side*2,p-v*10+side*2,p-v*10-side*2,p+v*3-side*2,p+v*3-side*6},true,false);
                 }
                 dc.DrawGeometry(fill,outline,geometry);
-            } else if(layer==MapLayer.Fire){
+            } else if(row.Layer==MapLayer.Fire){
                 var geometry=new StreamGeometry();
                 using(var g=geometry.Open()){g.BeginFigure(new Point(p.X,p.Y-11),true,true);g.PolyLineTo(new[]{new Point(p.X+11,p.Y),new Point(p.X,p.Y+11),new Point(p.X-11,p.Y)},true,false);}
                 dc.DrawGeometry(fill,outline,geometry);
                 Text(dc,MapData.N(row.Value),new Point(p.X-(row.Value>=10?6:3),p.Y-6),Brushes.Black,9);
             } else dc.DrawEllipse(fill,outline,p,radius,radius);
             hits.Add((p,row));
-            if(row.Id==selected && zoom>=(layer==MapLayer.Fire?9:15)){
+            if(row.Id==selected && zoom>=(row.Layer==MapLayer.Fire?9:15)){
                 var label=new Point(Math.Clamp(p.X+12,0,Math.Max(0,ActualWidth-230)),Math.Max(50,p.Y-25));
                 dc.DrawRectangle(Brushes.White,new Pen(Brushes.LightGray,1),new Rect(label.X-3,label.Y-2,Math.Min(230,ActualWidth),24));
                 Text(dc,row.Name.Length>18?row.Name[..18]+"…":row.Name,label,Brushes.Black,12);
@@ -226,11 +229,25 @@ public sealed class TaiwanMap : FrameworkElement
         dc.DrawRectangle(Brushes.White,null,new Rect(0,0,ActualWidth,48));
         Text(dc,MapData.Title(layer),new Point(12,6),Brushes.DarkSlateGray,15);
         Text(dc,$"可定位 {rows.Count(r=>r.Located)} / {rows.Count} 筆 · z{zoom} · 點選標記查看詳細",new Point(12,28),Brushes.SlateGray,11);
-        dc.DrawRectangle(Brushes.White,null,new Rect(0,Math.Max(0,ActualHeight-68),ActualWidth,68));
-        double x=12;
-        foreach(var entry in MapData.Legend(layer)){
-            dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(entry.Color)),null,new Point(x+4,ActualHeight-53),4,4);
-            Text(dc,entry.Label,new Point(x+13,ActualHeight-61),Brushes.DarkSlateGray,10);x+=75;
+        dc.DrawRectangle(Brushes.White,null,new Rect(0,Math.Max(0,ActualHeight-BottomInset),ActualWidth,BottomInset));
+        if(layer==MapLayer.Comparison){
+            int i=0;
+            foreach(var entryLayer in MapComparison.Layers){
+                double y=ActualHeight-109+i++*21;bool enabled=visibleLayers.Contains(entryLayer);
+                string label=entryLayer switch{MapLayer.Air=>"空品 μg/m³",MapLayer.Wind=>"風場 m/s",_=>"消防 筆"};
+                Text(dc,(enabled?"":"未勾選 · ")+label,new Point(12,y),enabled?Brushes.DarkSlateGray:Brushes.Gray,10);
+                double x=118;
+                foreach(var entry in MapData.Legend(entryLayer)){
+                    dc.DrawEllipse(enabled?new SolidColorBrush((Color)ColorConverter.ConvertFromString(entry.Color)):Brushes.LightGray,null,new Point(x+4,y+7),4,4);
+                    Text(dc,entry.Label,new Point(x+13,y),enabled?Brushes.DarkSlateGray:Brushes.Gray,10);x+=75;
+                }
+            }
+        } else {
+            double x=12;
+            foreach(var entry in MapData.Legend(layer)){
+                dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(entry.Color)),null,new Point(x+4,ActualHeight-53),4,4);
+                Text(dc,entry.Label,new Point(x+13,ActualHeight-61),Brushes.DarkSlateGray,10);x+=75;
+            }
         }
         Text(dc,tileStatus,new Point(12,ActualHeight-39),Brushes.SlateGray,10);
         Text(dc,"© OpenStreetMap contributors · openstreetmap.org/copyright",new Point(12,ActualHeight-21),Brushes.DarkSlateGray,10);

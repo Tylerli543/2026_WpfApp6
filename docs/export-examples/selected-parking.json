@@ -1,8 +1,8 @@
 ﻿{
   "Source": "https://data.gov.tw/dataset/102772",
   "Mode": "線上取得",
-  "RetrievedAt": "2026-12-30T07:41:46.7716475+08:00",
-  "ExportedAt": "2026-12-30T07:41:46.9537261+08:00",
+  "RetrievedAt": "2026-12-30T07:53:11.3206944+08:00",
+  "ExportedAt": "2026-12-30T07:53:11.4885149+08:00",
   "Count": 2,
   "Rows": [
     {
@@ -10,11 +10,11 @@
       "District": "中西區",
       "Name": "海安路地下停車場",
       "Capacity": 1055,
-      "Available": 293,
+      "Available": 288,
       "Address": "台南市中西區海安路188號B1",
       "Fee": "",
       "Hours": "",
-      "Published": "2026-12-30 07:36:01",
+      "Published": "2026-12-30 07:48:02",
       "Longitude": 120.195621,
       "Latitude": 22.991501,
       "Freshness": "來源時間正常"
@@ -28,7 +28,7 @@
       "Address": "台南市東區東光路一段76號",
       "Fee": "",
       "Hours": "",
-      "Published": "2026-12-30 07:35:29",
+      "Published": "2026-12-30 07:51:30",
       "Longitude": 120.231296,
       "Latitude": 22.992491,
       "Freshness": "來源時間正常"

@@ -5,13 +5,14 @@ using System.Linq;
 using _2026_WpfApp6.Models;
 
 namespace _2026_WpfApp6.Services;
-public enum MapLayer { Air, Weather, Traffic, Parking, Wind, Fire }
+public enum MapLayer { Air, Weather, Traffic, Parking, Wind, Fire, Comparison }
 public record MapMarker(string Id, string Group, string Name, double? Value, string Unit,
     double? Longitude, double? Latitude, string Published, string Details, string Color,
-    string Source, string Mode, DateTimeOffset Retrieved, double? DirectionDegrees=null, bool Approximate=false, string? LocationSource=null)
+    string Source, string Mode, DateTimeOffset Retrieved, double? DirectionDegrees=null, bool Approximate=false, string? LocationSource=null, MapLayer Layer=MapLayer.Air)
 {
     public bool Located => Longitude is >=117.5 and <=123 && Latitude is >=21 and <=27;
     public string LocationStatus => Located ? (Approximate?"行政區代表點（非現場）":"可定位") : "無有效座標";
+    public string LayerName => MapData.LayerName(Layer);
 }
 public static partial class MapData
 {
@@ -19,7 +20,9 @@ public static partial class MapData
     public static string N(double? value) => value?.ToString("0.#",CultureInfo.InvariantCulture) ?? "未知";
     static string Coordinate(double? value) => value?.ToString("0.000000",CultureInfo.InvariantCulture) ?? "未知";
     static string Text(string value) => string.IsNullOrWhiteSpace(value) ? "來源未提供" : value;
+    public static string LayerName(MapLayer layer)=>layer switch{MapLayer.Air=>"空氣品質",MapLayer.Weather=>"天氣預報",MapLayer.Traffic=>"國道車流",MapLayer.Parking=>"臺南停車場",MapLayer.Wind=>"風向風速",MapLayer.Fire=>"臺南消防",_=>"空品因素疊圖"};
     public static string Title(MapLayer layer) => layer switch {
+        MapLayer.Comparison => "空品因素疊圖 · 圓點空品／箭頭風場／菱形消防",
         MapLayer.Weather => "縣市天氣預報 · 平均溫度 °C", MapLayer.Traffic => "國道車流 · 色彩依車道均速 km/h",
         MapLayer.Parking => "臺南停車場 · 一般小型車剩餘格位",
         MapLayer.Wind => "測站風場 · m/s · 箭頭指向風吹去方向",
@@ -47,8 +50,8 @@ public static partial class MapData
     static MapMarker Marker<T>(Snapshot<T> s,string id,string group,string name,double? value,string unit,
         double? lon,double? lat,string published,string detail,MapLayer layer,double? colorValue) =>
         new(id,group,name,value,unit,lon,lat,published,
-            detail+$"\n來源模式：{s.Mode}\n取得：{s.Retrieved:yyyy/MM/dd HH:mm zzz}\n資料來源：{s.Source}\n座標：{Coordinate(lon)}, {Coordinate(lat)}",
-            Color(layer,colorValue),s.Source,s.Mode,s.Retrieved);
+            $"【{LayerName(layer)}】\n"+detail+$"\n來源模式：{s.Mode}\n取得：{s.Retrieved:yyyy/MM/dd HH:mm zzz}\n資料來源：{s.Source}\n座標：{Coordinate(lon)}, {Coordinate(lat)}",
+            Color(layer,colorValue),s.Source,s.Mode,s.Retrieved,Layer:layer);
     public static List<MapMarker> Air(Snapshot<AirRow>? s) => s?.Rows.Select(r=>Marker(s,
         $"air:{r.County}:{r.Station}",r.County,r.Station,r.Pm25,"μg/m³",r.Longitude,r.Latitude,r.Published,
         $"{r.County} / {r.Station}\nPM2.5：{N(r.Pm25)} μg/m³\nAQI：{N(r.Aqi)}\n空品狀態：{Text(r.Status)}\n發布：{r.Published}\n{DataTime.Freshness(r.Published,TimeSpan.FromHours(3))}",MapLayer.Air,r.Pm25)).ToList() ?? new();

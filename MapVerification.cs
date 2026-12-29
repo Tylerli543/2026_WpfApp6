@@ -12,7 +12,7 @@ public partial class MainWindow
 {
     async Task CaptureVer10Maps(string folder)
     {
-        if(MapLayerChoice.Items.Count!=6)throw new InvalidOperationException("應有六個地圖圖層");
+        if(MapLayerChoice.Items.Count!=7)throw new InvalidOperationException("應有六個單圖層與疊圖模式");
         foreach(var layer in new[]{MapLayer.Wind,MapLayer.Fire}) {
             MapLayerChoice.SelectedIndex=(int)layer;UpdateLayout();
             MapView.FitRows();
@@ -49,7 +49,7 @@ public partial class MainWindow
         MapSearch.Text="";MapGroup.SelectedItem="全部";MapFireSmokeOnly.IsChecked=true;
         fire=original;FireStatus.Text=originalStatus;RenderMap();
         MapLayerChoice.SelectedIndex=(int)MapLayer.Wind;
-        if(MapFireSmokeOnly.Visibility!=Visibility.Collapsed||!MapStreetButton.IsEnabled||MapTime.Visibility!=Visibility.Collapsed)
+        if(MapFireSmokeOnly.Visibility!=Visibility.Collapsed||MapTime.Visibility!=Visibility.Collapsed)
             throw new InvalidOperationException("切換風場後仍殘留消防或天氣控制項");
         File.WriteAllText(Path.Combine(folder,"ver10-map-verification.txt"),"PASS: six layers; wind/fire actual map marker hit-testing updates list and details; selected exports; non-parking navigation hidden; fire street jump blocked; synthetic district aggregation, smoke/all-cases switch, unknown district preserved, group/search filtering and stale-detail clearing; layer-specific controls restored. Road tile downloading remains disabled during capture.");
     }
