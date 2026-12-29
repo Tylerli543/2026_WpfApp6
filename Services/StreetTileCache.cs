@@ -20,7 +20,7 @@ public sealed class StreetTileCache : IDisposable
         folder=cacheFolder??Path.Combine(OpenDataService.LocalFolder,"osm-tiles");
         http=handler==null?new HttpClient():new HttpClient(handler);
         http.Timeout=TimeSpan.FromSeconds(12);
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("CityLens/9.0 (+https://github.com/Tylerli543/2026_WpfApp6)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("CityLens/10.0 (+https://github.com/Tylerli543/2026_WpfApp6)");
     }
     public static bool IsPng(byte[] data) => data.Length>8 && data[0]==137 && data[1]==80 && data[2]==78 && data[3]==71 &&
         data[4]==13 && data[5]==10 && data[6]==26 && data[7]==10;

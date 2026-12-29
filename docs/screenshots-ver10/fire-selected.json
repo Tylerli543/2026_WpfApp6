@@ -1,0 +1,17 @@
+﻿{
+  "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+  "Mode": "官方公開頁擷取",
+  "RetrievedAt": "2026-12-30T07:41:46.7609594+08:00",
+  "ExportedAt": "2026-12-30T07:41:55.0671403+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "072643",
+      "Accepted": "2026/12/30 07:26:43",
+      "Category": "緊急救護",
+      "District": "柳營區",
+      "Status": "送醫中",
+      "SmokeRelated": false
+    }
+  ]
+}

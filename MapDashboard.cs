@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using _2026_WpfApp6.Services;
@@ -12,6 +13,7 @@ public partial class MainWindow
     bool mapReady, mapUpdating;
     MapLayer ActiveLayer => (MapLayer)Math.Max(0,MapLayerChoice.SelectedIndex);
     List<MapMarker> mapRows=new();
+    readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.Load(Path.Combine(AppContext.BaseDirectory,"Assets","tainan-district-points.json"));
     void InitializeMap() {
         MapLayerChoice.SelectedIndex=0;
         mapReady=true;
@@ -30,13 +32,17 @@ public partial class MainWindow
         if(!mapReady || mapUpdating)return;
         mapUpdating=true;MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
         RenderMap();MapView.Reset();
-        if(ActiveLayer==MapLayer.Parking) {MapView.UpdateLayout();MapView.FitRows();}
+        if(ActiveLayer is MapLayer.Parking or MapLayer.Fire) {MapView.UpdateLayout();MapView.FitRows();}
     }
+    void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating)RenderMap();}
     void MapFilter_Changed(object sender,SelectionChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
     void MapSearch_Changed(object sender,TextChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
     void MapZoomIn_Click(object sender,RoutedEventArgs e)=>MapView.ZoomBy(1);
     void MapZoomOut_Click(object sender,RoutedEventArgs e)=>MapView.ZoomBy(-1);
     void StreetView_Click(object sender,RoutedEventArgs e) {
+        if(MapGrid.SelectedItem is MapMarker {Approximate:true}) {
+            StatusText.Text="消防只有行政區代表點，不提供事故現場街道定位。";return;
+        }
         if(MapGrid.SelectedItem is not MapMarker marker || !marker.Located) {
             StatusText.Text="請先點選有有效座標的標記或列表列，再查看街道。"; return;
         }
@@ -59,11 +65,15 @@ public partial class MainWindow
             MapTime.SelectedItem=MapTime.Items.Cast<ForecastOption>().FirstOrDefault(o=>o.Start==(previous??initial))??MapTime.Items.Cast<ForecastOption>().FirstOrDefault();
             MapTime.IsEnabled=ActiveLayer==MapLayer.Weather;
             MapTime.Visibility=ActiveLayer==MapLayer.Weather?Visibility.Visible:Visibility.Collapsed;
+            MapFireSmokeOnly.Visibility=ActiveLayer==MapLayer.Fire?Visibility.Visible:Visibility.Collapsed;
+            MapStreetButton.IsEnabled=ActiveLayer!=MapLayer.Fire;
             var start=(MapTime.SelectedItem as ForecastOption)?.Start;
             var all=ActiveLayer switch {
                 MapLayer.Weather=>MapData.Weather(weather,start),
                 MapLayer.Traffic=>MapData.Traffic(traffic),
                 MapLayer.Parking=>MapData.Parking(parking),
+                MapLayer.Wind=>MapData.Wind(air),
+                MapLayer.Fire=>MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true),
                 _=>MapData.Air(air)
             };
             string previousGroup=MapGroup.SelectedItem as string??"全部";
@@ -73,8 +83,10 @@ public partial class MainWindow
             mapRows=all.Where(r=>(group=="全部"||r.Group==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
             MapView.SetRows(mapRows,ActiveLayer);
             MapGrid.ItemsSource=mapRows;
-            var sourceStatus=ActiveLayer switch{MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,_=>AirStatus.Text};
+            var sourceStatus=ActiveLayer switch{MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,MapLayer.Fire=>FireStatus.Text,_=>AirStatus.Text};
             MapStatus.Text=$"{sourceStatus}\n篩選 {mapRows.Count} 筆；無有效座標 {mapRows.Count(r=>!r.Located)} 筆（僅列於表格）。色階為專題視覺分組。";
+            if(ActiveLayer==MapLayer.Fire)MapStatus.Text=$"{sourceStatus.Split('\n')[0]}\n彙整 {mapRows.Count} 區／{mapRows.Sum(r=>r.Value??0)} 筆案件；無代表點 {mapRows.Count(r=>!r.Located)} 區。\n菱形為行政區代表點，非事故現場。筆數非災情等級；點選查看案件，詳細區可捲動。";
+            if(ActiveLayer==MapLayer.Wind)MapStatus.Text+="\n風速以色彩分組；箭頭指向風吹去方向。圓點為靜風或方向資料不足；舊資料請看發布時間。";
             MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==selectedId);
             MapDetail.Text=(MapGrid.SelectedItem as MapMarker)?.Details ??
                 (mapRows.Count==0?"尚無符合資料。請更新來源、設定 API 金鑰或調整篩選。":"點選地圖標記或列表列查看詳細資料。\n滾輪縮放、左鍵拖曳；重疊標記可放大或由列表選取。");

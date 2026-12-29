@@ -5,15 +5,15 @@ using System.Linq;
 using _2026_WpfApp6.Models;
 
 namespace _2026_WpfApp6.Services;
-public enum MapLayer { Air, Weather, Traffic, Parking }
+public enum MapLayer { Air, Weather, Traffic, Parking, Wind, Fire }
 public record MapMarker(string Id, string Group, string Name, double? Value, string Unit,
     double? Longitude, double? Latitude, string Published, string Details, string Color,
-    string Source, string Mode, DateTimeOffset Retrieved)
+    string Source, string Mode, DateTimeOffset Retrieved, double? DirectionDegrees=null, bool Approximate=false, string? LocationSource=null)
 {
     public bool Located => Longitude is >=117.5 and <=123 && Latitude is >=21 and <=27;
-    public string LocationStatus => Located ? "可定位" : "無有效座標";
+    public string LocationStatus => Located ? (Approximate?"行政區代表點（非現場）":"可定位") : "無有效座標";
 }
-public static class MapData
+public static partial class MapData
 {
     public const string Unknown = "#8995A3";
     public static string N(double? value) => value?.ToString("0.#",CultureInfo.InvariantCulture) ?? "未知";
@@ -21,11 +21,15 @@ public static class MapData
     static string Text(string value) => string.IsNullOrWhiteSpace(value) ? "來源未提供" : value;
     public static string Title(MapLayer layer) => layer switch {
         MapLayer.Weather => "縣市天氣預報 · 平均溫度 °C", MapLayer.Traffic => "國道車流 · 色彩依車道均速 km/h",
-        MapLayer.Parking => "臺南停車場 · 一般小型車剩餘格位", _ => "空品測站 · PM2.5 μg/m³" };
+        MapLayer.Parking => "臺南停車場 · 一般小型車剩餘格位",
+        MapLayer.Wind => "測站風場 · m/s · 箭頭指向風吹去方向",
+        MapLayer.Fire => "臺南消防 · 行政區代表點（非事故現場）", _ => "空品測站 · PM2.5 μg/m³" };
     public static (string Label,string Color)[] Legend(MapLayer layer) => layer switch {
         MapLayer.Weather => new[]{("<15","#437CA7"),("15–<25","#168F80"),("25–<30","#E5A83E"),("≥30","#C65755"),("未知",Unknown)},
         MapLayer.Traffic => new[]{("<40","#C65755"),("40–<80","#E5A83E"),("≥80","#168F80"),("未知",Unknown)},
         MapLayer.Parking => new[]{("0 格","#C65755"),("1–9 格","#E5A83E"),("≥10 格","#168F80"),("未知",Unknown)},
+        MapLayer.Wind => new[]{("<2 m/s","#168F80"),("2–<5 m/s","#437CA7"),("≥5 m/s","#C87540"),("未知",Unknown)},
+        MapLayer.Fire => new[]{("1 筆","#E5A83E"),("2–4 筆","#C87540"),("≥5 筆","#C65755"),("未知",Unknown)},
         _ => new[]{("<10","#57C6BA"),("10–<25","#168F80"),("25–<50","#E5A83E"),("≥50","#C65755"),("未知",Unknown)}
     };
     public static string Color(MapLayer layer,double? value) {
@@ -34,6 +38,8 @@ public static class MapData
             MapLayer.Weather=>value<15?0:value<25?1:value<30?2:3,
             MapLayer.Traffic=>value<40?0:value<80?1:2,
             MapLayer.Parking=>value==0?0:value<10?1:2,
+            MapLayer.Wind=>value<2?0:value<5?1:2,
+            MapLayer.Fire=>value<2?0:value<5?1:2,
             _=>value<10?0:value<25?1:value<50?2:3
         };
         return Legend(layer)[index].Color;

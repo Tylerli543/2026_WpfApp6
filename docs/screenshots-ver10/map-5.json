@@ -1,0 +1,29 @@
+﻿{
+  "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+  "Mode": "官方公開頁擷取",
+  "RetrievedAt": "2026-12-30T07:41:46.7609594+08:00",
+  "ExportedAt": "2026-12-30T07:41:52.7547924+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "fire:中西區",
+      "Group": "中西區",
+      "Name": "中西區 · 行政區彙整",
+      "Value": 1,
+      "Unit": "筆",
+      "Longitude": 120.1990933262211,
+      "Latitude": 22.99439376150005,
+      "Published": "2026/12/25 16:30:48",
+      "Details": "臺南市 / 中西區 · 1 筆公開案件\n行政區代表點（非事故現場）· 火災／燃燒／冒煙\n\n案件 163048 · 火災\n受理：2026/12/25 16:30:48 (+08:00)\n執行：已返隊\n\n定位：行政區內代表點，非事故現場；不是區公所或消防分隊位置。\n受理時間非更新時間，已返隊及舊案不等於仍在燃燒。公開頁非完整出勤統計；筆數非災情等級或污染貢獻。\n代表點來源：https://data.gov.tw/dataset/7441（TOWN_MOI_1140318 區界內取點）\n來源模式：官方公開頁擷取\n取得：2026/12/30 07:41 +08:00\n資料來源：https://119dts.tncfd.gov.tw/DTS/caselist/html\n座標：120.199093, 22.994394",
+      "Color": "#E5A83E",
+      "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+      "Mode": "官方公開頁擷取",
+      "Retrieved": "2026-12-30T07:41:46.7609594+08:00",
+      "DirectionDegrees": null,
+      "Approximate": true,
+      "LocationSource": "https://data.gov.tw/dataset/7441",
+      "Located": true,
+      "LocationStatus": "行政區代表點（非現場）"
+    }
+  ]
+}

@@ -101,4 +101,5 @@ Check(ParkingNavigation.Destination(0,0)==null && ParkingNavigation.Destination(
 Check(!directions.Query.Contains("origin") && !directions.Query.Contains("key="),"Navigation leaves origin to Google and includes no API secret");
 ApiKeyTests.Run(Check,output);
 await Ver9Tests.Run(Check,root);
+Ver10Tests.Run(Check,root,output);
 Console.WriteLine($"All {count} checks passed.");

@@ -1,0 +1,1 @@
+PASS: six layers; wind/fire actual map marker hit-testing updates list and details; selected exports; non-parking navigation hidden; fire street jump blocked; synthetic district aggregation, smoke/all-cases switch, unknown district preserved, group/search filtering and stale-detail clearing; layer-specific controls restored. Road tile downloading remains disabled during capture.

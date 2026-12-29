@@ -67,10 +67,7 @@ public sealed class TaiwanMap : FrameworkElement
             if(!dragging)return;dragging=false;ReleaseMouseCapture();
             var pos=e.GetPosition(this);
             if((pos-down).Length<5 && pos.Y>48 && pos.Y<ActualHeight-68) {
-                var close=hits.Where(h=>(h.Point-pos).Length<14).OrderBy(h=>(h.Point-pos).Length).ToList();
-                var closest=close.FirstOrDefault();
-                if(close.Count>1 && closest.Row.Id==selected) closest=close[1];
-                if(closest.Row!=null){selected=closest.Row.Id;MarkerSelected?.Invoke(closest.Row);}
+                SelectAt(pos);
             }
             ViewChanged();
         };
@@ -82,6 +79,14 @@ public sealed class TaiwanMap : FrameworkElement
     }
     public void SetRows(IEnumerable<MapMarker> values,MapLayer selectedLayer){rows=values.ToList();layer=selectedLayer;InvalidateVisual();}
     public void SelectStation(string? id){selected=id;InvalidateVisual();}
+    internal Point MarkerPosition(MapMarker marker)=>Project(marker.Longitude!.Value,marker.Latitude!.Value);
+    internal bool SelectAt(Point position){
+        var close=hits.Where(h=>(h.Point-position).Length<16).OrderBy(h=>(h.Point-position).Length).ToList();
+        if(close.Count==0)return false;
+        int current=close.FindIndex(h=>h.Row.Id==selected);
+        var next=close.Count>1&&current>=0?close[(current+1)%close.Count]:close[0];
+        selected=next.Row.Id;MarkerSelected?.Invoke(next.Row);InvalidateVisual();return true;
+    }
     public void Reset(){
         centerLon=120.2;centerLat=24.1;
         zoom=ActualHeight<500?6:7;ViewChanged();
@@ -108,7 +113,7 @@ public sealed class TaiwanMap : FrameworkElement
         if(pts.Count==0){Reset();return;}
         double x=(pts.Min(p=>p.X)+pts.Max(p=>p.X))/2,y=(pts.Min(p=>p.Y)+pts.Max(p=>p.Y))/2;
         double scale=Math.Min(Math.Max(100,ActualWidth-80)/Math.Max(0.002,pts.Max(p=>p.X)-pts.Min(p=>p.X)),Math.Max(100,ActualHeight-190)/Math.Max(0.002,pts.Max(p=>p.Y)-pts.Min(p=>p.Y)));
-        zoom=Math.Clamp((int)Math.Floor(Math.Log2(scale)),5,17);
+        zoom=Math.Clamp((int)Math.Floor(Math.Log2(scale)),5,layer==MapLayer.Fire?11:17);
         SetCenter(x*Math.Pow(2,zoom),y*Math.Pow(2,zoom));ViewChanged();
     }
     public void Focus(MapMarker marker){
@@ -120,7 +125,7 @@ public sealed class TaiwanMap : FrameworkElement
         InvalidateVisual();
     }
     public bool ShowStreet(MapMarker? marker){
-        if(marker?.Located!=true)return false;
+        if(marker?.Located!=true||marker.Approximate)return false;
         selected=marker.Id;centerLon=marker.Longitude!.Value;centerLat=marker.Latitude!.Value;zoom=17;ViewChanged();return true;
     }
     record VisibleTile(int Z,int X,int Y,double Left,double Top){public string Key=>$"{Z}-{X}-{Y}";}
@@ -194,9 +199,24 @@ public sealed class TaiwanMap : FrameworkElement
             var p=Project(row.Longitude!.Value,row.Latitude!.Value);
             if(p.X<0||p.X>ActualWidth||p.Y<48||p.Y>ActualHeight-68)continue;
             double radius=row.Id==selected?8:layer==MapLayer.Traffic?4:6;
-            dc.DrawEllipse(new SolidColorBrush((Color)ColorConverter.ConvertFromString(row.Color)),new Pen(row.Id==selected?Brushes.Black:Brushes.White,row.Id==selected?3:1.3),p,radius,radius);
+            var fill=new SolidColorBrush((Color)ColorConverter.ConvertFromString(row.Color));
+            var outline=new Pen(row.Id==selected?Brushes.Black:Brushes.White,row.Id==selected?3:1.3);
+            if(layer==MapLayer.Wind && WindDisplay.Arrow(row.DirectionDegrees,row.Value) is var arrow && arrow.HasValue){
+                var v=new Vector(arrow.Value.X,arrow.Value.Y);var side=new Vector(-v.Y,v.X);
+                var geometry=new StreamGeometry();
+                using(var g=geometry.Open()){
+                    g.BeginFigure(p+v*13,true,true);
+                    g.PolyLineTo(new[]{p+v*3+side*6,p+v*3+side*2,p-v*10+side*2,p-v*10-side*2,p+v*3-side*2,p+v*3-side*6},true,false);
+                }
+                dc.DrawGeometry(fill,outline,geometry);
+            } else if(layer==MapLayer.Fire){
+                var geometry=new StreamGeometry();
+                using(var g=geometry.Open()){g.BeginFigure(new Point(p.X,p.Y-11),true,true);g.PolyLineTo(new[]{new Point(p.X+11,p.Y),new Point(p.X,p.Y+11),new Point(p.X-11,p.Y)},true,false);}
+                dc.DrawGeometry(fill,outline,geometry);
+                Text(dc,MapData.N(row.Value),new Point(p.X-(row.Value>=10?6:3),p.Y-6),Brushes.Black,9);
+            } else dc.DrawEllipse(fill,outline,p,radius,radius);
             hits.Add((p,row));
-            if(row.Id==selected && zoom>=15){
+            if(row.Id==selected && zoom>=(layer==MapLayer.Fire?9:15)){
                 var label=new Point(Math.Clamp(p.X+12,0,Math.Max(0,ActualWidth-230)),Math.Max(50,p.Y-25));
                 dc.DrawRectangle(Brushes.White,new Pen(Brushes.LightGray,1),new Rect(label.X-3,label.Y-2,Math.Min(230,ActualWidth),24));
                 Text(dc,row.Name.Length>18?row.Name[..18]+"…":row.Name,label,Brushes.Black,12);

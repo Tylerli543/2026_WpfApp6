@@ -1,0 +1,231 @@
+{
+  "Source": "https://data.gov.tw/dataset/7441",
+  "Edition": "TOWN_MOI_1140318",
+  "License": "政府資料開放授權條款第1版",
+  "ArchiveSha256": "c5dc6c0f9a8cc1aad6758a0a6fb81b203718b37f42c5aa8e684262ca24a7d9dd",
+  "Method": "Shapely representative_point (point on surface), TWD97 geographic degrees, approximate display only; not incident coordinates or district centroids.",
+  "Points": [
+    {
+      "District": "新營區",
+      "Code": "67000010",
+      "Longitude": 120.29653949008221,
+      "Latitude": 23.299735054500047
+    },
+    {
+      "District": "鹽水區",
+      "Code": "67000020",
+      "Longitude": 120.24590797798626,
+      "Latitude": 23.30089421400004
+    },
+    {
+      "District": "白河區",
+      "Code": "67000030",
+      "Longitude": 120.44590286176788,
+      "Latitude": 23.350483917000048
+    },
+    {
+      "District": "柳營區",
+      "Code": "67000040",
+      "Longitude": 120.3371033756456,
+      "Latitude": 23.268360328000057
+    },
+    {
+      "District": "後壁區",
+      "Code": "67000050",
+      "Longitude": 120.33271602595713,
+      "Latitude": 23.359402355500038
+    },
+    {
+      "District": "東山區",
+      "Code": "67000060",
+      "Longitude": 120.45811867248989,
+      "Latitude": 23.280905333500044
+    },
+    {
+      "District": "麻豆區",
+      "Code": "67000070",
+      "Longitude": 120.25293048948815,
+      "Latitude": 23.181007401000073
+    },
+    {
+      "District": "下營區",
+      "Code": "67000080",
+      "Longitude": 120.2537155749239,
+      "Latitude": 23.233091830500058
+    },
+    {
+      "District": "六甲區",
+      "Code": "67000090",
+      "Longitude": 120.38564153229434,
+      "Latitude": 23.22810209600007
+    },
+    {
+      "District": "官田區",
+      "Code": "67000100",
+      "Longitude": 120.35495307426748,
+      "Latitude": 23.189833399000065
+    },
+    {
+      "District": "大內區",
+      "Code": "67000110",
+      "Longitude": 120.39237339552395,
+      "Latitude": 23.15061052550007
+    },
+    {
+      "District": "佳里區",
+      "Code": "67000120",
+      "Longitude": 120.18203253330324,
+      "Latitude": 23.164819101000063
+    },
+    {
+      "District": "學甲區",
+      "Code": "67000130",
+      "Longitude": 120.18015972908617,
+      "Latitude": 23.254020900000057
+    },
+    {
+      "District": "西港區",
+      "Code": "67000140",
+      "Longitude": 120.19766955780781,
+      "Latitude": 23.120656935000028
+    },
+    {
+      "District": "七股區",
+      "Code": "67000150",
+      "Longitude": 120.10269970281159,
+      "Latitude": 23.119397759000066
+    },
+    {
+      "District": "將軍區",
+      "Code": "67000160",
+      "Longitude": 120.12900999744932,
+      "Latitude": 23.211380512000062
+    },
+    {
+      "District": "北門區",
+      "Code": "67000170",
+      "Longitude": 120.12233255894628,
+      "Latitude": 23.282600938500053
+    },
+    {
+      "District": "新化區",
+      "Code": "67000180",
+      "Longitude": 120.33151321284706,
+      "Latitude": 23.03611926350004
+    },
+    {
+      "District": "善化區",
+      "Code": "67000190",
+      "Longitude": 120.30266010660068,
+      "Latitude": 23.14069924650005
+    },
+    {
+      "District": "新市區",
+      "Code": "67000200",
+      "Longitude": 120.29222869811724,
+      "Latitude": 23.08218455000005
+    },
+    {
+      "District": "安定區",
+      "Code": "67000210",
+      "Longitude": 120.22439057632494,
+      "Latitude": 23.100785510000037
+    },
+    {
+      "District": "山上區",
+      "Code": "67000220",
+      "Longitude": 120.40231691608216,
+      "Latitude": 23.10460111550006
+    },
+    {
+      "District": "玉井區",
+      "Code": "67000230",
+      "Longitude": 120.46113162525407,
+      "Latitude": 23.12637200000006
+    },
+    {
+      "District": "楠西區",
+      "Code": "67000240",
+      "Longitude": 120.51351285902561,
+      "Latitude": 23.177316017500033
+    },
+    {
+      "District": "南化區",
+      "Code": "67000250",
+      "Longitude": 120.56880364312912,
+      "Latitude": 23.12113151500003
+    },
+    {
+      "District": "左鎮區",
+      "Code": "67000260",
+      "Longitude": 120.40700511727263,
+      "Latitude": 23.023092016500073
+    },
+    {
+      "District": "仁德區",
+      "Code": "67000270",
+      "Longitude": 120.24318519642526,
+      "Latitude": 22.94522662150004
+    },
+    {
+      "District": "歸仁區",
+      "Code": "67000280",
+      "Longitude": 120.29419882768997,
+      "Latitude": 22.95549590650006
+    },
+    {
+      "District": "關廟區",
+      "Code": "67000290",
+      "Longitude": 120.33477372422783,
+      "Latitude": 22.950645353000056
+    },
+    {
+      "District": "龍崎區",
+      "Code": "67000300",
+      "Longitude": 120.39208071825277,
+      "Latitude": 22.95707425300006
+    },
+    {
+      "District": "永康區",
+      "Code": "67000310",
+      "Longitude": 120.25301125076038,
+      "Latitude": 23.029175255500064
+    },
+    {
+      "District": "東區",
+      "Code": "67000320",
+      "Longitude": 120.23086907244725,
+      "Latitude": 22.980540985000033
+    },
+    {
+      "District": "南區",
+      "Code": "67000330",
+      "Longitude": 120.19419647916274,
+      "Latitude": 22.950251157000054
+    },
+    {
+      "District": "北區",
+      "Code": "67000340",
+      "Longitude": 120.20389164706499,
+      "Latitude": 23.010111291000044
+    },
+    {
+      "District": "安南區",
+      "Code": "67000350",
+      "Longitude": 120.14513880805515,
+      "Latitude": 23.04413658750005
+    },
+    {
+      "District": "安平區",
+      "Code": "67000360",
+      "Longitude": 120.16723530242311,
+      "Latitude": 22.98563863250004
+    },
+    {
+      "District": "中西區",
+      "Code": "67000370",
+      "Longitude": 120.1990933262211,
+      "Latitude": 22.99439376150005
+    }
+  ]
+}
