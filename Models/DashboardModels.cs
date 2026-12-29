@@ -4,7 +4,11 @@ using System.Collections.Generic;
 namespace _2026_WpfApp6.Models;
 
 public record AirRow(string County, string Station, double? Pm25, double? Aqi,
-    string Status, string Published, double? Longitude, double? Latitude);
+    string Status, string Published, double? Longitude, double? Latitude, double? WindSpeed = null, double? WindDirection = null);
+public record FireRow(string Id,string Accepted,string Category,string District,string Status)
+{
+    public bool SmokeRelated => Category.Contains("火災") || Category.Contains("燃燒") || Category.Contains("冒煙");
+}
 public record WeatherRow(string County, DateTimeOffset Start, DateTimeOffset End,
     double? Temperature, double? Humidity, double? Rain, string Description, double? Longitude = null, double? Latitude = null);
 public record TrafficRow(string Id, string Road, string Direction, string Mile,

@@ -1,18 +1,18 @@
-# CityLens 城市觀測站 — ver8
+# CityLens 城市觀測站 — ver9
 
-由 ver7 新增記住與清除 API 金鑰，使用 Windows DPAPI CurrentUser 加密保存，啟動時自動載入。主畫面維持五個資料／地圖分頁，齒輪集中管理顯示、API 金鑰與資料來源。
+由 ver8 新增兩組 API 獨立連線測試、臺南消防公開出勤列表及風場測站占比。保留 Windows DPAPI 加密記住／清除金鑰。主畫面維持五個資料／地圖分頁，齒輪集中管理顯示、API 金鑰與資料來源。
 
 以 [ver1 AQI 範例](https://github.com/Tylerli543/2026_WpfApp6/tree/ver1) 為基礎的 WPF 期末專題。
 整合 **全臺 PM2.5 / AQI、縣市溫濕度預報、國道車流與臺南市停車資訊**。
 
-![整合齒輪設定](docs/screenshots-ver8/settings-panel.png)
+![整合齒輪設定](docs/screenshots-ver9/settings-panel.png)
 
 ## 快速開始
 
 需要 Windows 10/11、.NET 8 SDK（或支援 .NET 8 WPF 的 Visual Studio）。
 
 ```powershell
-git clone --branch ver8 https://github.com/Tylerli543/2026_WpfApp6.git
+git clone --branch ver9 https://github.com/Tylerli543/2026_WpfApp6.git
 cd 2026_WpfApp6
 dotnet restore 2026_WpfApp6.csproj
 dotnet run --project 2026_WpfApp6.csproj
@@ -28,14 +28,14 @@ Visual Studio 可直接開啟 `2026_WpfApp6.csproj`；舊版 Visual Studio 若�
 
 ## 功能與作業要求
 
-| 作業要求 | ver8 實作 |
+| 作業要求 | ver9 實作 |
 |---|---|
 | 政府開放資料即時讀取 | 四個來源獨立非同步連線；手動更新、選用每 5 分鐘自動更新 |
 | 第三方元件 | OxyPlot.Wpf 2.2.0（MIT）橫條圖與雙軸折線圖 |
 | 選取部分資料存檔 | Ctrl/Shift 多列選取，匯出 UTF-8 BOM CSV 或含來源資訊的 JSON |
 | 自行擴增 | 縣市、行政區、道路篩選與搜尋；空品地區排行；溫濕度預報；車流與停車排行 |
 | 完整程式碼 | MainWindow、Models、Services、tests 與建置專案 |
-| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver8-report.pdf)、[程式碼附錄](docs/CityLens-ver8-source.pdf)、[原始截圖](docs/screenshots-ver8/) |
+| PDF 與畫面截圖 | [專題報告](docs/CityLens-ver9-report.pdf)、[程式碼附錄](docs/CityLens-ver9-source.pdf)、[原始截圖](docs/screenshots-ver9/) |
 
 資料表保留全部篩選結果；排行圖顯示最高 12 筆，圖表可縮放。縣市圖使用目前篩選資料的測站算術平均，
 另提供 OpenStreetMap 道路底圖與 Natural Earth 離線海岸輪廓，也不將站點平均視為人口加權暴露量。AQI 與 PM2.5 保持分開單位。
@@ -86,17 +86,17 @@ dotnet run --project tests/CityLens.Tests.csproj
 dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 ```
 
-本次主程式編譯 0 警告、0 錯誤。測試工具完成 75 項檢查（含本機 tmp 的實際來源回應）；
-乾淨 clone 沒有 tmp 時執行 72 項離線檢查。測試還原曾出現 NU1900（NuGet 弱點清單連線失敗），不影響測試結果，亦不代表完成套件弱點稽核。
+本次主程式編譯 0 警告、0 錯誤。測試工具完成 111 項檢查（含本機 tmp 的實際來源回應）；
+乾淨 clone 沒有 tmp 時執行 107 項離線檢查。測試還原曾出現 NU1900（NuGet 弱點清單連線失敗），不影響測試結果，亦不代表完成套件弱點稽核。
 
-**實際連線狀態：** 國道與臺南停車已成功。環境部 ver1 既有與政府共用金鑰均回傳每日額度限制，因此改為個人金鑰。
+**實際連線狀態：** 國道、臺南停車及消防已成功。ver9 已用無效測試字串確認環境部失效回應及氣象署 HTTP 401；未取得個人有效金鑰，正向授權測試仍須由使用者確認。
 天氣無個人授權碼，僅完成官方欄位格式的合成資料解析與畫面測試，尚未完成實際授權連線驗證。
 報告截圖中的空品為 ver1 快照、天氣為合成測試，國道與停車為此次線上回應；每張圖均有標示。
 
 ## 專案結構
 
 - `MainWindow.xaml / .cs`：WPF 介面、篩選、圖表、選取匯出、更新排程。
-- `Models/DashboardModels.cs`：四種資料列、快照與臺灣時間處理。
+- `Models/DashboardModels.cs`：五種資料列、快照與臺灣時間處理。
 - `Services/DataParser.cs`：JSON/XML 解析、缺值處理與統計。
 - `Services/OpenDataService.cs`：政府 HTTP API 與成功資料快取。
 - `Services/ExportService.cs`：選取列 CSV / JSON 匯出。
@@ -112,7 +112,7 @@ dotnet publish 2026_WpfApp6.csproj -c Release -o artifacts/app
 
 ## 版本差異
 
-ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
+ver9 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品視窗擴充為四主題。
 舊 LiveCharts 0.9.7 改為 OxyPlot 2.2.0；舊 AQIdata 類別改為可空數值的 AirRow。
 移除原程式內嵌金鑰，並以明確的離線模式取代無聲降級。
 
@@ -126,11 +126,11 @@ ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - 介面縮放提供 80 / 100 / 125 / 150 / 175 / 200%；空間不足時出現捲軸，不會改動 Windows 全域顯示設定。
 - 程式宣告 PerMonitorV2，跟隨 Windows 螢幕 DPI；齒輪面板顯示當前偵測值。介面縮放是額外的閱讀偏好。
 - PNG DPI 可選 96 / 144 / 192 / 300，實際改變輸出像素與 DPI metadata；例如 192 DPI 的像素寬度約為 96 DPI 的兩倍。截圖以版面邏輯尺寸輸出，不再重複乘上螢幕 DPI。
-- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver8.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
+- 設定儲存在 %LOCALAPPDATA%/CityLensVer2/display-ver9.json（沿用 ver2 資料目錄）；包含版面、四分頁比例、縮放與 PNG DPI，不含 API 金鑰。「還原版面」重設為上下分割、100%、144 DPI。
 - 測試通過：原 24 項資料檢查、左右／圖表優先配置、150% LayoutTransform、96/192/300 DPI 實際 PNG 尺寸與 metadata、設定檔讀寫還原。當前單螢幕偵測為 216 DPI；尚未實際在不同 DPI 的雙螢幕之間拖曳驗證。
 
-![臺灣測站地圖](docs/screenshots-ver8/5.png)
-![左右並排版面](docs/screenshots-ver8/6-layout.png)
+![臺灣測站地圖](docs/screenshots-ver9/5.png)
+![左右並排版面](docs/screenshots-ver9/6-layout.png)
 
 
 ## 四圖層資訊地圖
@@ -157,13 +157,13 @@ ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 所有圖層詳細資料均保留取得時間、來源模式與原始資料時間／預報期間。色階為本專題視覺分組，並非官方健康或交通壅塞分級。
 
 新增程式：Services/MapData.cs 將四種來源轉成地圖標記；MapDashboard.cs 管理圖層、時間、篩選、詳細資料；TaiwanMap.cs 負責定位、繪製與點選。
-驗證：75 項資料／座標／圖層／匯出檢查通過（乾淨 clone 72 項），另完成四圖層 WPF 畫面與詳細資料選取、每圖層匯出、版面及 DPI 冒煙測試。
+驗證：111 項資料／座標／圖層／匯出檢查通過（乾淨 clone 107 項），另完成四圖層 WPF 畫面與詳細資料選取、每圖層匯出、版面及 DPI 冒煙測試。
 
-![國道車流地圖](docs/screenshots-ver8/map-2.png)
-![臺南停車場地圖](docs/screenshots-ver8/map-3.png)
+![國道車流地圖](docs/screenshots-ver9/map-2.png)
+![臺南停車場地圖](docs/screenshots-ver9/map-3.png)
 
 
-## ver8 街道底圖操作與驗證
+## ver9 街道底圖操作與驗證
 
 1. 開啟「臺灣資訊地圖」，切換「臺南停車場」。
 2. 用行政區或名稱／地址搜尋停車場，點選地圖標記或列表列。
@@ -179,11 +179,11 @@ ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - 圖磚存在 `%LOCALAPPDATA%/CityLensVer2/osm-tiles/`，最少快取 7 天，過期採 ETag／Last-Modified 條件請求。斷線可顯示已快取圖磚；過期快取顯示舊快取提示，未快取區域顯示輪廓。
 - `Services/WebMercator.cs` 負責座標；`Services/StreetTileCache.cs` 負責 HTTP 與快取；`TaiwanMap.cs` 負責可視範圍、縮放與標記。
 - 底圖延續 16 項離線測試，使用模擬 HTTP 回應檢查投影、快取命中、七天期限、304、斷線、錯誤圖片與取消。測試不連線 OSM。
-- 實際互動驗證：海安路地下停車場定位 z17，可見海安路、民生路等街道名稱，右側顯示地址、格位及來源時間。街道實際畫面見 [ver6 互動截圖](docs/screenshots-ver6/street-parking.png)；ver8 延續同一底圖功能。
-- 自動 WPF 驗證：四圖層、所選資料詳情及匯出、z17 定位與 z5／z19 邊界、DPI／縮放／配置設定。詳見 `docs/screenshots-ver8/verification.txt`。自動截圖不下載道路圖磚，因此其餘地圖圖例為輪廓；不應拿來當道路連線驗證。
+- 實際互動驗證：海安路地下停車場定位 z17，可見海安路、民生路等街道名稱，右側顯示地址、格位及來源時間。街道實際畫面見 [ver6 互動截圖](docs/screenshots-ver6/street-parking.png)；ver9 延續同一底圖功能。
+- 自動 WPF 驗證：四圖層、所選資料詳情及匯出、z17 定位與 z5／z19 邊界、DPI／縮放／配置設定。詳見 `docs/screenshots-ver9/verification.txt`。自動截圖不下載道路圖磚，因此其餘地圖圖例為輪廓；不應拿來當道路連線驗證。
 
 
-## ver8 停車導航與齒輪設定
+## ver9 停車導航與齒輪設定
 
 - 在「臺南停車場」資料表選取一列，按「Google 地圖導航」；或在「臺灣資訊地圖」切換臺南停車圖層，點選標記／列表列，再按詳細資料下方的導航按鈕。
 - 導航依目前選取列的經緯度設定目的地；不使用剩餘格位最多的場站或其他列。多選時仍以目前焦點選取列（SelectedItem）為目的地，按鈕提示會顯示名稱。
@@ -192,14 +192,14 @@ ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 - Windows 瀏覽器通常顯示路線預覽；是否提供逐向導航依裝置與 Google 地圖功能而定。停車場資料座標不一定等於出入口，出發前請確認入口與路線。[Google 官方 URL 文件](https://developers.google.com/maps/documentation/urls/get-started)
 - 右上角 **⚙** 開啟「設定」後選擇「版面與顯示」，包含上下／左右／圖表優先、80–200% 縮放、96／144／192／300 PNG DPI、當前螢幕 DPI 與還原版面。主頁平時不顯示這些選項。
 - 變更立即套用並保存；按「完成」、✕ 或 Esc 關閉。設定面板不跟隨內容縮放，放大內容時仍能調整設定。
-- 新增 7 項導航測試，驗證座標順序、URL 編碼、不同小數文化、缺值／非法座標與不帶起點／金鑰。合計本機 75 項、乾淨 clone 72 項。
+- 新增 7 項導航測試，驗證座標順序、URL 編碼、不同小數文化、缺值／非法座標與不帶起點／金鑰。合計本機 111 項、乾淨 clone 107 項。
 - WPF 自動測試涵蓋兩個導航入口的啟用／停用、切換圖層清除導航、齒輪面板預設收合／開啟／關閉及原版面 DPI 檢查。測試不會自動啟動瀏覽器。
 - ver6 實際互動已確認海安路地下停車場導航按鈕開啟 Microsoft Edge 的 Google 地圖路線頁，也確認齒輪與 Esc 關閉；未進行實際行車導航。
 
-![齒輪設定面板](docs/screenshots-ver8/settings-panel.png)
+![齒輪設定面板](docs/screenshots-ver9/settings-panel.png)
 
 
-## ver8 整合設定入口
+## ver9 整合設定入口
 
 主畫面僅保留「空品與地區分布」「溫濕度與天氣」「國道車流」「臺南停車場」「臺灣資訊地圖」。原本的「設定與資料來源」主分頁已移除。
 
@@ -211,16 +211,16 @@ ver8 保留原專案的 WPF、.NET 8 與 AQI JSON 工作流程，將單一空品
 | API 金鑰 | 環境部／氣象署密碼欄位、記住／儲存／清除、金鑰申請連結、套用並更新 |
 | 資料來源 | 四個政府資料集、OpenStreetMap／Natural Earth 來源、資料解讀、離線載入及匯出說明 |
 
-設定面板可捲動，底部直接顯示更新／載入狀態；「完成」、✕ 或 Esc 關閉後回到原本資料頁。關閉、重開或切換設定分頁不會清空本次金鑰。未記住的金鑰只保留在記憶體；記住的金鑰另以 DPAPI 加密檔保存，顯示偏好存於 `display-ver8.json`。
+設定面板可捲動，底部直接顯示更新／載入狀態；「完成」、✕ 或 Esc 關閉後回到原本資料頁。關閉、重開或切換設定分頁不會清空本次金鑰。未記住的金鑰只保留在記憶體；記住的金鑰另以 DPAPI 加密檔保存，顯示偏好存於 `display-ver9.json`。
 
 API 分頁停用面板的截圖按鈕，內部輸出函式亦會拒絕產生 API 頁面圖片。這只限制程式自己的 PNG 功能，不會封鎖作業系統截圖。
 
-驗證：主程式建置成功；本次 75 項資料／圖磚／導航／金鑰測試通過。WPF 另驗證五個主分頁、三個設定分頁、API 控制項可見性、金鑰關閉重開保留、金鑰不寫入顯示設定、API 圖片輸出拒絕、資料來源與離線入口，以及原有四圖層、匯出、導航、版面與 DPI 回歸檢查。實際授權 API 連線仍須個人金鑰。
+驗證：主程式建置成功；本次 111 項資料／圖磚／導航／金鑰測試通過。WPF 另驗證五個主分頁、三個設定分頁、API 控制項可見性、金鑰關閉重開保留、金鑰不寫入顯示設定、API 圖片輸出拒絕、資料來源與離線入口，以及原有四圖層、匯出、導航、版面與 DPI 回歸檢查。實際授權 API 連線仍須個人金鑰。
 
-![齒輪資料來源](docs/screenshots-ver8/settings-sources.png)
+![齒輪資料來源](docs/screenshots-ver9/settings-sources.png)
 
 
-## ver8 記住與清除 API 金鑰
+## ver9 記住與清除 API 金鑰
 
 1. 點 **⚙ → API 金鑰**，輸入環境部及／或氣象署金鑰。
 2. 勾選「記住 API 金鑰（此 Windows 帳戶）」，按「儲存金鑰」；按「套用並更新」也會依勾選狀態保存並更新資料。
@@ -234,6 +234,45 @@ API 分頁停用面板的截圖按鈕，內部輸出函式亦會拒絕產生 API
 
 保護範圍是 Windows 使用者帳戶，不代表同帳戶的其他程式無法讀取，也不應將此檔當成可攜式備份。官方參考：[Microsoft ProtectedData](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata)、[DataProtectionScope](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dataprotectionscope)。API 分頁維持程式內截圖保護。
 
-驗證新增 14 項金鑰保存檢查，使用合成值與獨立暫存目錄，包括另一個程序重新載入、內容替換、空欄位、環境變數優先順序、清除、讀取損壞檔及寫入失敗。合計本機 75 項、乾淨 clone 72 項；測試專案需 Windows 與 .NET 8 Desktop Runtime。WPF 另外確認記住、儲存、自動載入、取消記住及清除按鈕的行為。
+驗證新增 14 項金鑰保存檢查，使用合成值與獨立暫存目錄，包括另一個程序重新載入、內容替換、空欄位、環境變數優先順序、清除、讀取損壞檔及寫入失敗。合計本機 111 項、乾淨 clone 107 項；測試專案需 Windows 與 .NET 8 Desktop Runtime。WPF 另外確認記住、儲存、自動載入、取消記住及清除按鈕的行為。
 
 `--capture-report` 使用獨立金鑰測試檔，忽略實際儲存金鑰與環境變數，不會覆寫個人金鑰。空品／天氣截圖仍為清楚標示的歷史／合成資料。來源 API 的有效金鑰驗證需自行完成。
+
+
+## ver9 測試連線
+
+齒輪 → API 金鑰，在各欄位下按「測試連線 · 環境部」或「測試連線 · 氣象署」，各自顯示時間及結果。
+
+- 只有讀到此專題資料集的正確格式才顯示有效；空白欄位不呼叫網路。
+- 環境部可能用 HTTP 200 回傳「該 API KEY 不存在或已失效。」，本版已實測並辨識；氣象署無效授權碼實測回傳 HTTP 401。
+- 403 提示存取／權限限制；429 提示額度；5xx 提示官方服務異常。網路、逾時、非預期格式顯示「無法判定」，不直接判定金鑰無效。
+- 測試不儲存金鑰、不更新主畫面與快取。兩組獨立防止重複請求；修改輸入立即作廢舊結果，舊請求完成也不覆蓋新欄位狀態。
+- 不顯示原始回應、帶金鑰的 URL 或例外全文；API 頁仍禁止程式內 PNG 截圖。
+- 可選的真實負向測試：`dotnet run --project tests/CityLens.Tests.csproj -- --live-api-smoke`。只送固定無效字串，不讀取使用者金鑰；一般測試不呼叫外部 API。
+
+## ver9 風場與臺南消防
+
+在空品分頁按「風場與消防 · 空品因素」，主畫面仍保留五個資料／地圖分頁。
+
+風場採[環境部 AQI 的 WIND_SPEED / WIND_DIREC](https://data.moenv.gov.tw/dataset/detail/AQX_P_432)，沿用縣市及測站篩選，同站取最新紀錄。只計來源時間 3 小時內且不超前 10 分鐘的測站；過期、未知、缺值不當成零。
+
+| 指標 | 分子 | 分母 |
+| --- | --- | --- |
+| 偏東北風 | 22.5° ≤ 風向 < 67.5° | 有風向且風速 > 0 的有效站 |
+| 偏西南風 | 202.5° ≤ 風向 < 247.5° | 有風向且風速 > 0 的有效站 |
+| 弱風 | 風速 < 2 m/s（專題門檻） | 有效風速站，含零風速 |
+
+**百分比是測站占比，非空污成因貢獻率。** 分子 ÷ 分母 × 100%；無分母顯示無可用資料。弱風與風向組別可重疊，不應加總。測站風向不等同判定東北季風／西南氣流，本版提供觀察與科普說明，不診斷當次天氣系統或污染因果。依環境部說明，季風影響會因迎／背風、降雨與污染傳輸而不同：[東北季風](https://airtw.moenv.gov.tw/cht/Encyclopedia/pedia02/pedia2_1.aspx)、[西南季風](https://airtw.moenv.gov.tw/cht/Encyclopedia/pedia02/pedia2_4.aspx)。
+
+消防即時讀取[臺南消防局公開列表](https://119dts.tncfd.gov.tw/DTS/caselist/html)，為四類政府開放資料 API 以外的額外官方網頁來源。預設篩選火災／燃燒／冒煙案類，也可查看全部案類；只保存受理時間、案件編號、行政區、案類及執行狀況，不保存門牌或派遣分隊。Ctrl / Shift 複選後按「匯出選取案件」保存 JSON / CSV。
+
+受理時間不是資料更新時間；已返隊或舊案件不能解讀為仍在燃燒。公開頁不是完整歷史統計，無案件不代表無火災；未將事件精確定位或與測站做因果配對。消防取用時間獨立顯示，頁面格式變更／斷線時保留舊列表並明示更新失敗。消防不寫入自動磁碟快取。
+
+[EMIC 開放資料](https://data.gov.tw/dataset/12851)僅提供應變中心開設期間的部分案件，因此本版未用它冒充日常消防出勤。
+
+![消防與風場觀察](docs/screenshots-ver9/air-context.png)
+
+![合成風場比例驗證，非實際觀測](docs/screenshots-ver9/air-context-synthetic.png)
+
+新增原始碼：`Services/ApiConnectionTester.cs`（連線與安全錯誤分類）、`Services/AirContext.cs`（風場統計及消防 HTML 解析）、`ContextDashboard.cs`（面板與選取匯出）、`tests/Ver9Tests.cs`（36 項新檢查，其中 1 項為可選本機消防回應）。
+WPF 額外驗證記錄：`docs/screenshots-ver9/ver9-verification.txt`。消防取得與風場合成測試都由真實 WPF 控制項輸出圖片，非手繪介面。

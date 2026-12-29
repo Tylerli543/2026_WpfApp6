@@ -3,6 +3,16 @@ using System.Text.Json;
 using _2026_WpfApp6.Models;
 using _2026_WpfApp6.Services;
 
+if(args.Contains("--live-api-smoke")) {
+    using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(25)};
+    var tester=new ApiConnectionTester(client);
+    foreach(var provider in new[]{ApiProvider.Air,ApiProvider.Weather}) {
+        var result=await tester.Test(provider,"CITYLENS-INVALID-TEST",default);
+        Console.WriteLine($"{provider}: {result.Message}");
+        if(result.Valid!=false)Environment.ExitCode=1;
+    }
+    return;
+}
 if(args.Length==2 && args[0]=="--verify-credential-reload") {
     var loaded=new ApiKeyStore(args[1]).Load();
     Environment.ExitCode=loaded.Keys==new ApiKeys("SYNTHETIC-AIR-NOT-A-REAL-KEY","SYNTHETIC-WEATHER-NOT-A-REAL-KEY")?0:1;
@@ -90,4 +100,5 @@ Check(ParkingNavigation.Destination(22.991501,120.195621)==null,"Swapped navigat
 Check(ParkingNavigation.Destination(0,0)==null && ParkingNavigation.Destination(125,23)==null,"Out-of-range navigation coordinates rejected");
 Check(!directions.Query.Contains("origin") && !directions.Query.Contains("key="),"Navigation leaves origin to Google and includes no API secret");
 ApiKeyTests.Run(Check,output);
+await Ver9Tests.Run(Check,root);
 Console.WriteLine($"All {count} checks passed.");

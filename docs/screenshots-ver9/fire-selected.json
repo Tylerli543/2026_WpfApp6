@@ -1,0 +1,17 @@
+﻿{
+  "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+  "Mode": "官方公開頁擷取",
+  "RetrievedAt": "2026-12-29T22:10:48.7458643+08:00",
+  "ExportedAt": "2026-12-29T22:10:56.0683662+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "220650",
+      "Accepted": "2026/12/29 22:06:50",
+      "Category": "緊急救護",
+      "District": "東區",
+      "Status": "已出動",
+      "SmokeRelated": false
+    }
+  ]
+}

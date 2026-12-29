@@ -14,9 +14,16 @@ public sealed class OpenDataService : IDisposable
     public const string WeatherSource = "https://opendata.cwa.gov.tw/dataset/forecast/F-D0047-091";
     public const string TrafficSource = "https://data.gov.tw/dataset/37662";
     public const string ParkingSource = "https://data.gov.tw/dataset/102772";
+    public const string FireSource = "https://119dts.tncfd.gov.tw/DTS/caselist/html";
     readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(25) };
     public static readonly string LocalFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CityLensVer2");
     public static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    public Task<ConnectionResult> TestKey(ApiProvider provider,string key,CancellationToken ct) => new ApiConnectionTester(http).Test(provider,key,ct);
+    public async Task<Snapshot<FireRow>> Fire(CancellationToken ct)
+    {
+        var html=await http.GetStringAsync(FireSource,ct);
+        return new(AirContext.ParseFire(html),"官方公開頁擷取",DateTimeOffset.Now,FireSource);
+    }
     public async Task<Snapshot<AirRow>> Air(string key, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new InvalidOperationException("請在設定填入環境部 API 金鑰，或手動載入 ver1 離線快照。");

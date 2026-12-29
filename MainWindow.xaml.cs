@@ -75,7 +75,8 @@ public partial class MainWindow : Window
                 Load(() => service.Air(airKey, lifetime.Token), s => air = s, AirStatus, "空品", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromHours(3))),
                 Load(() => service.Weather(weatherKey, lifetime.Token), s => weather = s, WeatherStatus, "天氣", WeatherStamp),
                 Load(() => service.Traffic(lifetime.Token), s => traffic = s, TrafficStatus, "國道", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10))),
-                Load(() => service.Parking(lifetime.Token), s => parking = s, ParkingStatus, "停車", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(30))));
+                Load(() => service.Parking(lifetime.Token), s => parking = s, ParkingStatus, "停車", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(30))),
+                Load(() => service.Fire(lifetime.Token), s => fire = s, FireStatus, "消防", s => $"{s.Mode} · 取得 {s.Retrieved:MM/dd HH:mm} (+08:00) · {s.Rows.Count} 筆\n受理時間非資料更新時間；公開頁非完整出勤統計，無案件不代表無火災。"));
             PopulateFilters();
             RenderAll();
             StatusText.Text = "更新完成；請查看各分頁來源狀態。Ctrl / Shift 可複選列後匯出。";
@@ -140,6 +141,7 @@ public partial class MainWindow : Window
         var t = (traffic?.Rows ?? new()).Where(r => (Road.SelectedIndex == 0 || r.Road == Road.SelectedItem as string) && Contains(r.Id + r.Mile, TrafficSearch.Text)).ToList();
         var p = (parking?.Rows ?? new()).Where(r => (District.SelectedIndex == 0 || r.District == District.SelectedItem as string) && Contains(r.Name + r.Address, ParkingSearch.Text) && (AvailableOnly.IsChecked != true || r.Available > 0)).ToList();
         RenderMap();
+        RenderContext();
         AirGrid.ItemsSource = a; WeatherGrid.ItemsSource = w; TrafficGrid.ItemsSource = t; ParkingGrid.ItemsSource = p;
         var average = a.Select(r => r.Pm25).Where(n => n.HasValue).ToList();
         AirKpi.Text = average.Count > 0 ? $"{average.Average():F1} μg/m³" : "尚無有效值";
@@ -248,7 +250,7 @@ public partial class MainWindow : Window
     void SaveScreenshot(string path)
     {
         if(!CanCaptureCurrentView) throw new InvalidOperationException("API 金鑰頁不提供程式內截圖。");
-        var visual = DisplayOverlay.Visibility==Visibility.Visible ? WindowRoot : DashboardRoot;
+        var visual = DisplayOverlay.Visibility==Visibility.Visible || ContextOverlay.Visibility==Visibility.Visible ? WindowRoot : DashboardRoot;
         visual.UpdateLayout();
         double dpi = preferences.ExportDpi;
         var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth*dpi/96), (int)Math.Ceiling(visual.ActualHeight*dpi/96), dpi, dpi, PixelFormats.Pbgra32);
@@ -279,7 +281,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver8");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver9");
         Directory.CreateDirectory(folder);
         if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
         if(Tabs.Items.Count!=5 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");
@@ -357,6 +359,7 @@ public partial class MainWindow : Window
         displayReady=false; LayoutChoice.SelectedIndex=preferences.Layout;ScaleChoice.SelectedItem=preferences.Scale;DpiChoice.SelectedItem=preferences.ExportDpi;
         displayReady=true;ApplyDisplay();SaveDisplay();
         Tabs.SelectedIndex=0;
+        await CaptureContextReport(folder);
         OpenDisplaySettings_Click(this,new RoutedEventArgs());UpdateLayout();
         if(!LayoutChoice.IsVisible || DisplayOverlay.Visibility!=Visibility.Visible) throw new InvalidOperationException("齒輪設定未開啟");
         SaveScreenshot(Path.Combine(folder,"settings-panel.png"));
@@ -367,9 +370,16 @@ public partial class MainWindow : Window
         string blockedPath=Path.Combine(folder,"api-must-not-exist.png");
         try {SaveScreenshot(blockedPath);}catch(InvalidOperationException){blocked=true;}
         if(!blocked || File.Exists(blockedPath)) throw new InvalidOperationException("API 頁面意外輸出圖片");
+        await Task.WhenAll(TestApiKey(ApiProvider.Air),TestApiKey(ApiProvider.Weather));
+        if(!AirTestStatus.Text.Contains("請先輸入")||!WeatherTestStatus.Text.Contains("請先輸入")||!TestAirButton.IsEnabled||!TestWeatherButton.IsEnabled)
+            throw new InvalidOperationException("空白金鑰測試或按鈕狀態錯誤");
         // Local-only placeholder values: never call the update handler with these values.
         string savedAirKey=AirKey.Password,savedWeatherKey=WeatherKey.Password;
+        int oldAirRevision=airRevision,oldWeatherRevision=weatherRevision;
         AirKey.Password="LOCAL-TEST-AIR";WeatherKey.Password="LOCAL-TEST-WEATHER";
+        ShowKeyTestResult(ApiProvider.Air,oldAirRevision,new(true,"舊輸入的結果不應顯示"));
+        ShowKeyTestResult(ApiProvider.Weather,oldWeatherRevision,new(true,"舊輸入的結果不應顯示"));
+        if(!AirTestStatus.Text.Contains("尚未測試")||!WeatherTestStatus.Text.Contains("尚未測試"))throw new InvalidOperationException("修改金鑰未清除舊測試結果");
         CloseDisplaySettings_Click(this,new RoutedEventArgs());
         OpenDisplaySettings_Click(this,new RoutedEventArgs());
         if(AirKey.Password!="LOCAL-TEST-AIR" || WeatherKey.Password!="LOCAL-TEST-WEATHER") throw new InvalidOperationException("關閉設定遺失本次金鑰");
@@ -397,6 +407,7 @@ public partial class MainWindow : Window
         var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
         if(MapView.LoadedTileCount!=0) throw new InvalidOperationException("自動測試不應下載道路圖磚");
+        File.WriteAllText(Path.Combine(folder,"ver9-verification.txt"),"PASS: independent blank-key tests without network, button recovery, changed-input result invalidation, late result rejected; API screenshots still blocked; context open/close; default smoke filter and all-cases switch; synthetic wind 33.3% display with explicit synthetic label; selected fire export with district only; existing regression verification in verification.txt.");
         File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: isolated synthetic-key save, startup reload, uncheck-forget and clear button; no real stored/environment keys used by capture; five data/map main tabs and three gear settings tabs; settings hidden on main page; API fields/apply button in gear; API screenshot blocked before writing file; keys retained in memory across closing/reopening and excluded from display preferences; sources/offline button accessible; safe settings screenshots; navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
     }
 }

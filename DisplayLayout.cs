@@ -22,7 +22,7 @@ public partial class MainWindow
     DisplayPreferences preferences=new();
     readonly List<(Grid Host,ContentControl Chart,DataGrid Table,GridSplitter Split)> panes=new();
     bool displayReady;
-    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver8.json");
+    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver9.json");
     void InitializeDisplay()
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}
@@ -79,6 +79,9 @@ public partial class MainWindow
         DisplaySettingsButton.Focus();
     }
     void Window_PreviewKeyDown(object sender,KeyEventArgs e) {
+        if(e.Key==Key.Escape && ContextOverlay.Visibility==Visibility.Visible) {
+            CloseContext_Click(sender,new RoutedEventArgs());e.Handled=true;return;
+        }
         if(e.Key==Key.Escape && DisplayOverlay.Visibility==Visibility.Visible) {
             CloseDisplaySettings_Click(sender,new RoutedEventArgs());e.Handled=true;
         }

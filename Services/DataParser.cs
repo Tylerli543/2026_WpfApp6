@@ -27,7 +27,8 @@ public static class DataParser
         var items = root.ValueKind == JsonValueKind.Array ? root : Field(root, "records");
         return Require(Items(items).Where(x => Text(x, "sitename") != "").Select(x => new AirRow(
             Text(x, "county"), Text(x, "sitename"), Number(Text(x, "pm2.5")), Number(Text(x, "aqi")),
-            Text(x, "status"), Text(x, "publishtime"), Number(Text(x, "longitude"), -180, 180), Number(Text(x, "latitude"), -90, 90))).ToList());
+            Text(x, "status"), Text(x, "publishtime"), Number(Text(x, "longitude"), -180, 180), Number(Text(x, "latitude"), -90, 90),
+            Number(Text(x,"wind_speed"),0,150),Number(Text(x,"wind_direc"),0,360))).ToList());
     }
 
     // Tainan field is named lnglat, but actual payload is latitude,longitude.

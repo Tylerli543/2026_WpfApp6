@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
+using System.Threading.Tasks;
+using System.Windows.Controls;
 using _2026_WpfApp6.Services;
 
 namespace _2026_WpfApp6;
@@ -9,6 +11,36 @@ public partial class MainWindow
 {
     ApiKeyStore keyStore=new();
     bool keySettingsReady;
+    bool testingAir,testingWeather;
+    int airRevision,weatherRevision;
+    void ApiKey_Changed(object sender,RoutedEventArgs e)
+    {
+        if(ReferenceEquals(sender,AirKey)){airRevision++;if(AirTestStatus!=null)AirTestStatus.Text="環境部：尚未測試目前輸入。";}
+        else {weatherRevision++;if(WeatherTestStatus!=null)WeatherTestStatus.Text="氣象署：尚未測試目前輸入。";}
+    }
+    async void TestAirKey_Click(object sender,RoutedEventArgs e)=>await TestApiKey(ApiProvider.Air);
+    async void TestWeatherKey_Click(object sender,RoutedEventArgs e)=>await TestApiKey(ApiProvider.Weather);
+    async Task TestApiKey(ApiProvider provider)
+    {
+        bool isAir=provider==ApiProvider.Air;
+        if(isAir?testingAir:testingWeather)return;
+        if(isAir)testingAir=true;else testingWeather=true;
+        var label=isAir?AirTestStatus:WeatherTestStatus;
+        var button=isAir?TestAirButton:TestWeatherButton;
+        var revision=isAir?airRevision:weatherRevision;
+        var key=isAir?AirKey.Password:WeatherKey.Password;
+        button.IsEnabled=false;label.Text="測試中…";
+        try {
+            var result=await service.TestKey(provider,key,lifetime.Token);
+            ShowKeyTestResult(provider,revision,result);
+        } finally {if(isAir)testingAir=false;else testingWeather=false;button.IsEnabled=true;}
+    }
+    void ShowKeyTestResult(ApiProvider provider,int revision,ConnectionResult result)
+    {
+        bool isAir=provider==ApiProvider.Air;
+        if(revision!=(isAir?airRevision:weatherRevision))return;
+        (isAir?AirTestStatus:WeatherTestStatus).Text=$"{(isAir?"環境部":"氣象署")} · {DateTime.Now:HH:mm:ss}\n{result.Message}";
+    }
     void InitializeApiKeys()
     {
         bool capture=Array.Exists(Environment.GetCommandLineArgs(),a=>a=="--capture-report");
