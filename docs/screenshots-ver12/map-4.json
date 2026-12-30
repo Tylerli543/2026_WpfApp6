@@ -1,0 +1,31 @@
+﻿{
+  "Source": "https://data.gov.tw/dataset/40448",
+  "Mode": "ver1 離線快照（非即時）",
+  "RetrievedAt": "2026-12-30T12:00:58.5915848+08:00",
+  "ExportedAt": "2026-12-30T12:01:03.9682668+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "wind:基隆市:基隆",
+      "Group": "基隆市",
+      "Name": "基隆",
+      "Value": 2.5,
+      "Unit": "m/s",
+      "Longitude": 121.760056,
+      "Latitude": 25.129168,
+      "Published": "2026/12/23 08:00:00",
+      "Details": "【風向風速】\n基隆市 / 基隆\n風速：2.5 m/s\n風向：東風（來向 88°）\nPM2.5：5 μg/m³\nAQI：29\n發布：2026/12/23 08:00:00\n來源資料偏舊\n箭頭指向風吹去方向，風向角度表示來向。缺風速／風向時只顯示圓點。測站風場不是季風判定或污染傳播預測。\n來源模式：ver1 離線快照（非即時）\n取得：2026/12/30 12:00 +08:00\n資料來源：https://data.gov.tw/dataset/40448\n座標：121.760056, 25.129168",
+      "Color": "#437CA7",
+      "Source": "https://data.gov.tw/dataset/40448",
+      "Mode": "ver1 離線快照（非即時）",
+      "Retrieved": "2026-12-30T12:00:58.5915848+08:00",
+      "DirectionDegrees": 88,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 4,
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "風向風速"
+    }
+  ]
+}

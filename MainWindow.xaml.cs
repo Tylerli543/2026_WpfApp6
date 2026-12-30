@@ -33,8 +33,10 @@ public partial class MainWindow : Window
     bool ready, busy;
     readonly string[] counties = { "臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市", "基隆市", "新竹市", "新竹縣", "苗栗縣", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "澎湖縣", "金門縣", "連江縣" };
 
-    public MainWindow()
+    public MainWindow():this(null,false) { }
+    internal MainWindow(string? mapPreferencesPath,bool skipRefresh)
     {
+        mapPreferencesOverride=mapPreferencesPath;skipInitialRefresh=skipRefresh;
         InitializeComponent();
         InitializeApiKeys();
         AirCounty.ItemsSource = new[] { "全部縣市" }.Concat(counties);
@@ -51,6 +53,7 @@ public partial class MainWindow : Window
     }
     async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        if(skipInitialRefresh)return;
         timer.Start();
         // Reproducible report capture: screenshots are rendered from the real WPF controls.
         if (Environment.GetCommandLineArgs().Contains("--capture-report"))
@@ -284,7 +287,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver11");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver12");
         Directory.CreateDirectory(folder);
         if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
         if(Tabs.Items.Count!=5 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");
@@ -335,6 +338,7 @@ public partial class MainWindow : Window
         }
         await CaptureVer10Maps(folder);
         await CaptureVer11Overlay(folder);
+        await CaptureVer12Persistence(folder);
         MapLayerChoice.SelectedIndex=0;
         if(MapNavigateButton.Visibility!=Visibility.Collapsed || SelectedMapDestination!=null) throw new InvalidOperationException("非停車圖層不應導航");
         Tabs.SelectedIndex=3; ParkingGrid.SelectedItem=parking!.Rows.First(r=>ParkingNavigation.Destination(r.Longitude,r.Latitude)!=null);
@@ -412,7 +416,7 @@ public partial class MainWindow : Window
         var restored=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))!;
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
         if(MapView.LoadedTileCount!=0) throw new InvalidOperationException("自動測試不應下載道路圖磚");
-        File.WriteAllText(Path.Combine(folder,"ver11-verification.txt"),"PASS: independent blank-key tests without network, button recovery, changed-input result invalidation, late result rejected; API screenshots still blocked; context open/close; default smoke filter and all-cases switch; synthetic wind 33.3% display with explicit synthetic label; selected fire export with district only; existing regression verification in verification.txt.");
+        File.WriteAllText(Path.Combine(folder,"ver12-verification.txt"),"PASS: independent blank-key tests without network, button recovery, changed-input result invalidation, late result rejected; API screenshots still blocked; context open/close; default smoke filter and all-cases switch; synthetic wind 33.3% display with explicit synthetic label; selected fire export with district only; existing regression verification in verification.txt.");
         File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: isolated synthetic-key save, startup reload, uncheck-forget and clear button; no real stored/environment keys used by capture; five data/map main tabs and three gear settings tabs; settings hidden on main page; API fields/apply button in gear; API screenshot blocked before writing file; keys retained in memory across closing/reopening and excluded from display preferences; sources/offline button accessible; safe settings screenshots; navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
     }
 }

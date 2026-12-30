@@ -3,6 +3,11 @@ using System.Text.Json;
 using _2026_WpfApp6.Models;
 using _2026_WpfApp6.Services;
 
+if(args.Length==3&&args[0]=="--verify-map-reload") {
+    var loaded=new MapPreferenceStore(args[1]).Load();
+    Environment.ExitCode=loaded.Restored&&loaded.Settings==JsonSerializer.Deserialize<MapPreferences>(args[2])?0:1;
+    return;
+}
 if(args.Contains("--live-api-smoke")) {
     using var client=new System.Net.Http.HttpClient{Timeout=TimeSpan.FromSeconds(25)};
     var tester=new ApiConnectionTester(client);
@@ -103,4 +108,5 @@ ApiKeyTests.Run(Check,output);
 await Ver9Tests.Run(Check,root);
 Ver10Tests.Run(Check,root,output);
 Ver11Tests.Run(Check,output);
+Ver12Tests.Run(Check,output);
 Console.WriteLine($"All {count} checks passed.");

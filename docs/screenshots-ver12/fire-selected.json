@@ -1,0 +1,17 @@
+﻿{
+  "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+  "Mode": "官方公開頁擷取",
+  "RetrievedAt": "2026-12-30T12:00:58.5409527+08:00",
+  "ExportedAt": "2026-12-30T12:01:10.8707786+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "120016",
+      "Accepted": "2026/12/30 12:00:21",
+      "Category": "緊急救護",
+      "District": "安南區",
+      "Status": "已出動",
+      "SmokeRelated": false
+    }
+  ]
+}

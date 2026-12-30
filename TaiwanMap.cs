@@ -30,12 +30,18 @@ public sealed class TaiwanMap : FrameworkElement
     int zoom=7,generation;
     double centerLon=120.2,centerLat=24.1;
     Point down,last;
-    bool dragging,closed;
+    bool dragging,closed,viewportInitialized;
     string? selected;
     bool streetsEnabled=true;
     string tileStatus="道路底圖：等待載入";
     readonly bool captureMode=Environment.GetCommandLineArgs().Contains("--capture-report");
     public event Action<MapMarker>? MarkerSelected;
+    public event Action? ViewportChanged;
+    public MapViewport Viewport=>new(centerLon,centerLat,zoom);
+    public void RestoreViewport(MapViewport value){
+        if(!value.Valid)throw new ArgumentException("無效的地圖視角。",nameof(value));
+        viewportInitialized=true;centerLon=value.Longitude;centerLat=value.Latitude;zoom=value.Zoom;ViewChanged();
+    }
     public bool StreetsEnabled {get=>streetsEnabled;set{streetsEnabled=value;images.Clear();ViewChanged();}}
     public int ZoomLevel=>zoom;
     public int LoadedTileCount=>images.Count;
@@ -52,7 +58,7 @@ public sealed class TaiwanMap : FrameworkElement
             }
         } catch(Exception ex) when(ex is IOException or JsonException){tileStatus="輪廓載入失敗";}
         debounce.Tick+=async(_,_)=>{debounce.Stop();await LoadVisibleTiles();};
-        Loaded+=(_,_)=>{Reset();ViewChanged();};
+        Loaded+=(_,_)=>{if(!viewportInitialized){viewportInitialized=true;Reset();}else ViewChanged();};
         IsVisibleChanged+=(_,_)=>{if(IsVisible)ViewChanged();else{debounce.Stop();request?.Cancel();}};
         Unloaded+=(_,_)=>{debounce.Stop();request?.Cancel();};
         SizeChanged+=(_,_)=>ViewChanged();
@@ -143,6 +149,7 @@ public sealed class TaiwanMap : FrameworkElement
     }
     void ViewChanged(){
         if(closed)return;
+        ViewportChanged?.Invoke();
         generation++;request?.Cancel();debounce.Stop();
         if(!streetsEnabled)tileStatus="輪廓模式 · 開啟道路底圖可查看街道名稱";
         else if(captureMode)tileStatus="自動測試：停用道路下載（此畫面僅為輪廓）";

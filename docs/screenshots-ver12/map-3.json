@@ -1,0 +1,31 @@
+﻿{
+  "Source": "https://data.gov.tw/dataset/102772",
+  "Mode": "線上取得",
+  "RetrievedAt": "2026-12-30T12:00:58.4163133+08:00",
+  "ExportedAt": "2026-12-30T12:01:03.7337392+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "parking:B00001",
+      "Group": "中西區",
+      "Name": "海安路地下停車場",
+      "Value": 178,
+      "Unit": "格",
+      "Longitude": 120.195621,
+      "Latitude": 22.991501,
+      "Published": "2026-12-30 12:00:02",
+      "Details": "【臺南停車場】\n海安路地下停車場 / 中西區\n代碼：B00001\n剩餘一般小型車位：178 格\n一般小型車總格位：1055 格\n地址：台南市中西區海安路188號B1\n收費：來源未提供\n營業時間：來源未提供\n資料時間：2026-12-30 12:00:02\n來源時間正常\n來源模式：線上取得\n取得：2026/12/30 12:00 +08:00\n資料來源：https://data.gov.tw/dataset/102772\n座標：120.195621, 22.991501",
+      "Color": "#168F80",
+      "Source": "https://data.gov.tw/dataset/102772",
+      "Mode": "線上取得",
+      "Retrieved": "2026-12-30T12:00:58.4163133+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 3,
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "臺南停車場"
+    }
+  ]
+}

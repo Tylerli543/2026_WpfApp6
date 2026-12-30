@@ -22,7 +22,9 @@ public partial class MainWindow
     DisplayPreferences preferences=new();
     readonly List<(Grid Host,ContentControl Chart,DataGrid Table,GridSplitter Split)> panes=new();
     bool displayReady;
-    readonly string preferencesPath=Path.Combine(OpenDataService.LocalFolder,"display-ver11.json");
+    string preferencesPath=>mapPreferencesOverride!=null?mapPreferencesOverride+".display.json":
+        Environment.GetCommandLineArgs().Contains("--capture-report")?Path.Combine(Directory.GetCurrentDirectory(),"tmp","capture-display-ver12.json"):
+        Path.Combine(OpenDataService.LocalFolder,"display-ver11.json");
     void InitializeDisplay()
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}
@@ -128,7 +130,7 @@ public partial class MainWindow
         DpiInfo.Text=$"螢幕 {dpi.PixelsPerInchX:0} DPI · 縮放 {preferences.Scale}%";
     }
     void SaveDisplay(){
-        try {Directory.CreateDirectory(OpenDataService.LocalFolder);File.WriteAllText(preferencesPath,JsonSerializer.Serialize(preferences));}
+        try {Directory.CreateDirectory(Path.GetDirectoryName(preferencesPath)!);File.WriteAllText(preferencesPath,JsonSerializer.Serialize(preferences));}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){StatusText.Text="版面設定無法儲存；本次調整仍生效。";}
     }
     void ResetLayout_Click(object sender,RoutedEventArgs e){

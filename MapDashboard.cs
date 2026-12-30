@@ -17,7 +17,7 @@ public partial class MainWindow
     List<MapMarker> mapRows=new();
     readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.Load(Path.Combine(AppContext.BaseDirectory,"Assets","tainan-district-points.json"));
     void InitializeMap() {
-        MapLayerChoice.SelectedIndex=(int)MapLayer.Comparison;
+        InitializeMapPersistence();
         mapReady=true;
         Closed+=(_,_)=>MapView.Close();
         MapView.MarkerSelected+=marker=>{
@@ -32,13 +32,17 @@ public partial class MainWindow
     }
     void MapLayer_Changed(object sender,SelectionChangedEventArgs e) {
         if(!mapReady || mapUpdating)return;
-        mapUpdating=true;MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
+        mapUpdating=true;mapRegion=Comparing?"臺南市":"全部";MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
         RenderMap();MapView.Reset();
         if(ActiveLayer is MapLayer.Parking or MapLayer.Fire or MapLayer.Comparison) {MapView.UpdateLayout();MapView.FitRows();}
     }
-    void OverlayLayer_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating)RenderMap();}
-    void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating)RenderMap();}
-    void MapFilter_Changed(object sender,SelectionChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
+    void OverlayLayer_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
+    void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
+    void MapFilter_Changed(object sender,SelectionChangedEventArgs e) {
+        if(!mapReady||mapUpdating)return;
+        if(sender==MapGroup&&MapGroup.SelectedItem is string selectedRegion){mapRegion=selectedRegion;QueueMapSave();}
+        RenderMap();
+    }
     void MapSearch_Changed(object sender,TextChangedEventArgs e) {if(mapReady && !mapUpdating)RenderMap();}
     void MapZoomIn_Click(object sender,RoutedEventArgs e)=>MapView.ZoomBy(1);
     void MapZoomOut_Click(object sender,RoutedEventArgs e)=>MapView.ZoomBy(-1);
@@ -53,7 +57,7 @@ public partial class MainWindow
         MapView.ShowStreet(marker);
         StatusText.Text="已放大所選位置；道路與街道名稱由 OpenStreetMap 提供。";
     }
-    void StreetToggle_Changed(object sender,RoutedEventArgs e) {if(mapReady)MapView.StreetsEnabled=StreetToggle.IsChecked==true;}
+    void StreetToggle_Changed(object sender,RoutedEventArgs e) {if(mapReady){MapView.StreetsEnabled=StreetToggle.IsChecked==true;QueueMapSave();}}
     void RetryTiles_Click(object sender,RoutedEventArgs e)=>MapView.RetryTiles();
     void FitMap_Click(object sender,RoutedEventArgs e)=>MapView.FitRows();
     void RenderMap() {
@@ -80,9 +84,9 @@ public partial class MainWindow
                 MapLayer.Comparison=>MapComparison.Combine(MapData.Air(air).Concat(MapData.Wind(air)).Concat(MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true)),EnabledComparisonLayers),
                 _=>MapData.Air(air)
             };
-            string previousGroup=MapGroup.SelectedItem as string??(Comparing?"臺南市":"全部");
-            var groups=new[]{"全部"}.Concat(all.Select(r=>Comparing?MapComparison.Region(r):r.Group).Distinct().OrderBy(x=>x)).ToList();
-            MapGroup.ItemsSource=groups;MapGroup.SelectedItem=groups.Contains(previousGroup)?previousGroup:"全部";
+            // Keep the chosen region even before data arrives, during outages or with every layer off.
+            var groups=new[]{"全部"}.Concat(all.Select(r=>Comparing?MapComparison.Region(r):r.Group).Append(mapRegion).Where(r=>r!="全部").Distinct().OrderBy(x=>x)).ToList();
+            MapGroup.ItemsSource=groups;MapGroup.SelectedItem=mapRegion;
             string group=(string)MapGroup.SelectedItem;
             mapRows=Comparing?MapComparison.Filter(all,group,MapSearch.Text):all.Where(r=>(group=="全部"||r.Group==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
             MapView.SetRows(mapRows,ActiveLayer,Comparing?EnabledComparisonLayers:null);
