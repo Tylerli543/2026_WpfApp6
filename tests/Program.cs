@@ -109,4 +109,5 @@ await Ver9Tests.Run(Check,root);
 Ver10Tests.Run(Check,root,output);
 Ver11Tests.Run(Check,output);
 Ver12Tests.Run(Check,output);
+await Ver13Tests.Run(Check,root,output);
 Console.WriteLine($"All {count} checks passed.");

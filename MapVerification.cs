@@ -12,7 +12,7 @@ public partial class MainWindow
 {
     async Task CaptureVer10Maps(string folder)
     {
-        if(MapLayerChoice.Items.Count!=7)throw new InvalidOperationException("應有六個單圖層與疊圖模式");
+        if(MapLayerChoice.Items.Count!=8)throw new InvalidOperationException("應有六個單圖層與疊圖模式");
         foreach(var layer in new[]{MapLayer.Wind,MapLayer.Fire}) {
             MapLayerChoice.SelectedIndex=(int)layer;UpdateLayout();
             MapView.FitRows();

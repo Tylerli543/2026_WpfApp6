@@ -38,8 +38,9 @@ public static class ExportService
             return;
         }
         var properties = rows[0].GetType().GetProperties();
+        var metadata = properties.Any(p=>p.Name=="Source") ? new[] {"CollectionSource","CollectionMode","RetrievedAt"} : new[] {"Source","Mode","RetrievedAt"};
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(",", properties.Select(p => CsvCell(p.Name)).Concat(new[] { "Source", "Mode", "RetrievedAt" }.Select(CsvCell))));
+        sb.AppendLine(string.Join(",", properties.Select(p => CsvCell(p.Name)).Concat(metadata.Select(CsvCell))));
         foreach (var row in rows)
             sb.AppendLine(string.Join(",", properties.Select(p => CsvCell(p.GetValue(row))).Concat(new[] { CsvCell(source), CsvCell(mode), CsvCell(retrieved) })));
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));

@@ -44,7 +44,7 @@ static class Ver10Tests
         check(MapData.Fire(null,points,true).Count==0&&MapData.Wind(null).Count==0,"Missing snapshots produce empty layers safely");
         var duplicates=events with{Rows=events.Rows.Concat(new[]{events.Rows[0]}).ToList()};
         check(MapData.Fire(duplicates,points,true).Single(p=>p.Group=="安平區").Value==2,"Repeated source case not double-counted");
-        check(Enum.GetValues<MapLayer>().Length==7&&MapData.Title(MapLayer.Fire).Contains("非事故現場")&&MapData.Legend(MapLayer.Wind).Length==4,"Six single layers plus comparison retain separate titles and legends");
+        check(Enum.GetValues<MapLayer>().Length==8&&MapData.Title(MapLayer.Fire).Contains("非事故現場")&&MapData.Legend(MapLayer.Wind).Length==4,"Six single layers plus comparison retain separate titles and legends");
         string file=Path.Combine(output,"ver10-fire-map.json");
         ExportService.Write(file,new(){district},district.Source,district.Mode,district.Retrieved);
         using var doc=JsonDocument.Parse(File.ReadAllText(file));var exported=doc.RootElement.GetProperty("Rows")[0];

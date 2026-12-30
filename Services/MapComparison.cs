@@ -6,7 +6,7 @@ namespace _2026_WpfApp6.Services;
 public static class MapComparison
 {
     public static readonly MapLayer[] Layers={MapLayer.Air,MapLayer.Wind,MapLayer.Fire};
-    public static string Region(MapMarker row)=>row.Layer==MapLayer.Fire?"臺南市":row.Group;
+    public static string Region(MapMarker row)=>row.Layer==MapLayer.Fire?(row.County==""?"臺南市":row.County):row.Group;
     public static List<MapMarker> Combine(IEnumerable<MapMarker> rows,IEnumerable<MapLayer> enabled)=>
         rows.Where(r=>Layers.Contains(r.Layer)&&enabled.Contains(r.Layer)).ToList();
     public static List<MapMarker> Filter(IEnumerable<MapMarker> rows,string region,string search)=>rows.Where(r=>

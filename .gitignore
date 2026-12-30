@@ -371,6 +371,7 @@ appsettings.local.json
 
 # Local encrypted API credentials (never publish)
 **/api-keys.dpapi*
+**/tdx-keys.dpapi*
 
 # Local remembered map view
 **/map-settings.json

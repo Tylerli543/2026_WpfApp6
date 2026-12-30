@@ -15,15 +15,17 @@ public static partial class MapData
     public static List<MapMarker> Fire(Snapshot<FireRow>? s,IReadOnlyDictionary<string,DistrictPoint> locations,bool smokeOnly)
     {
         if(s==null)return new();
-        return s.Rows.Where(r=>!smokeOnly||r.SmokeRelated).DistinctBy(r=>(r.Id,r.Accepted))
-            .GroupBy(r=>r.District).OrderBy(g=>g.Key).Select(g=>{
-                locations.TryGetValue(g.Key,out var point);
+        return s.Rows.Where(r=>!smokeOnly||r.SmokeRelated).DistinctBy(r=>(r.County,r.Id,r.Accepted))
+            .GroupBy(r=>(r.County,r.District)).OrderBy(g=>g.Key).Select(g=>{
+                locations.TryGetValue(g.Key.County+g.Key.District,out var point);
+                if(point==null&&g.Key.County=="臺南市")locations.TryGetValue(g.Key.District,out point);
                 var cases=g.OrderByDescending(r=>DataTime.Parse(r.Accepted)).ToList();
-                string details=$"臺南市 / {g.Key} · {cases.Count} 筆公開案件\n行政區代表點（非事故現場）· {(smokeOnly?"火災／燃燒／冒煙":"全部案類")}\n\n"+
+                string details=$"{g.Key.County} / {g.Key.District} · {cases.Count} 筆公開案件\n行政區代表點（非事故現場）· {(smokeOnly?"火災／燃燒／冒煙":"全部案類")}\n\n"+
                     string.Join("\n\n",cases.Select(r=>$"案件 {r.Id} · {r.Category}\n受理：{r.Accepted} (+08:00)\n執行：{r.Status}"))+
                     $"\n\n定位：行政區內代表點，非事故現場；不是區公所或消防分隊位置。\n受理時間非更新時間，已返隊及舊案不等於仍在燃燒。公開頁非完整出勤統計；筆數非災情等級或污染貢獻。\n代表點來源：{DistrictLocations.Source}（{DistrictLocations.Edition} 區界內取點）";
-                return Marker(s,"fire:"+g.Key,g.Key,g.Key+" · 行政區彙整",cases.Count,"筆",point?.Longitude,point?.Latitude,
-                    cases[0].Accepted,details,MapLayer.Fire,cases.Count) with {Approximate=true,LocationSource=DistrictLocations.Source};
+                var first=cases[0];
+                return Marker(s with{Source=string.IsNullOrEmpty(first.Source)?s.Source:first.Source,Mode=string.IsNullOrEmpty(first.Mode)?s.Mode:first.Mode,Retrieved=first.Retrieved??s.Retrieved},"fire:"+g.Key.County+g.Key.District,g.Key.District,g.Key.County+g.Key.District+" · 行政區彙整",cases.Count,"筆",point?.Longitude,point?.Latitude,
+                    cases[0].Accepted,details,MapLayer.Fire,cases.Count) with {County=g.Key.County,Approximate=true,LocationSource=DistrictLocations.Source};
             }).ToList();
     }
 }

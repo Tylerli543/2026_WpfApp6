@@ -76,7 +76,7 @@ public partial class MainWindow
         }
     }
     void SaveApiKeys_Click(object sender,RoutedEventArgs e) => PersistApiKeyChoice();
-    async void ApplyApiKeys_Click(object sender,RoutedEventArgs e) {if(PersistApiKeyChoice())await RefreshAll();}
+    async void ApplyApiKeys_Click(object sender,RoutedEventArgs e) {if(PersistApiKeyChoice()){SaveTdx_Click(sender,e);await RefreshAll();}}
     void RememberApiKeys_Changed(object sender,RoutedEventArgs e)
     {
         if(!keySettingsReady)return;

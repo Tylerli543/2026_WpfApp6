@@ -15,7 +15,7 @@ public partial class MainWindow
     bool Comparing=>ActiveLayer==MapLayer.Comparison;
     List<MapLayer> EnabledComparisonLayers=>MapComparison.Layers.Where(l=>l switch{MapLayer.Air=>OverlayAir.IsChecked==true,MapLayer.Wind=>OverlayWind.IsChecked==true,_=>OverlayFire.IsChecked==true}).ToList();
     List<MapMarker> mapRows=new();
-    readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.Load(Path.Combine(AppContext.BaseDirectory,"Assets","tainan-district-points.json"));
+    readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.LoadNational(Path.Combine(AppContext.BaseDirectory,"Assets","taiwan-district-points.json"));
     void InitializeMap() {
         InitializeMapPersistence();
         mapReady=true;
@@ -34,7 +34,7 @@ public partial class MainWindow
         if(!mapReady || mapUpdating)return;
         mapUpdating=true;mapRegion=Comparing?"臺南市":"全部";MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
         RenderMap();MapView.Reset();
-        if(ActiveLayer is MapLayer.Parking or MapLayer.Fire or MapLayer.Comparison) {MapView.UpdateLayout();MapView.FitRows();}
+        if(ActiveLayer is MapLayer.Parking or MapLayer.Fire or MapLayer.Comparison or MapLayer.Construction) {MapView.UpdateLayout();MapView.FitRows();}
     }
     void OverlayLayer_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
     void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
@@ -76,6 +76,7 @@ public partial class MainWindow
             MapFireSmokeOnly.Visibility=ActiveLayer==MapLayer.Fire||(Comparing&&OverlayFire.IsChecked==true)?Visibility.Visible:Visibility.Collapsed;
             var start=(MapTime.SelectedItem as ForecastOption)?.Start;
             var all=ActiveLayer switch {
+                MapLayer.Construction=>MapData.Construction(construction),
                 MapLayer.Weather=>MapData.Weather(weather,start),
                 MapLayer.Traffic=>MapData.Traffic(traffic),
                 MapLayer.Parking=>MapData.Parking(parking),
@@ -85,13 +86,15 @@ public partial class MainWindow
                 _=>MapData.Air(air)
             };
             // Keep the chosen region even before data arrives, during outages or with every layer off.
-            var groups=new[]{"全部"}.Concat(all.Select(r=>Comparing?MapComparison.Region(r):r.Group).Append(mapRegion).Where(r=>r!="全部").Distinct().OrderBy(x=>x)).ToList();
+            var regionNames=all.Select(r=>Comparing?MapComparison.Region(r):r.Group);
+            if(ActiveLayer is MapLayer.Parking or MapLayer.Fire)regionNames=regionNames.Concat(all.Select(r=>r.County));
+            var groups=new[]{"全部"}.Concat(regionNames.Append(mapRegion).Where(r=>r!="全部").Distinct().OrderBy(x=>x)).ToList();
             MapGroup.ItemsSource=groups;MapGroup.SelectedItem=mapRegion;
             string group=(string)MapGroup.SelectedItem;
-            mapRows=Comparing?MapComparison.Filter(all,group,MapSearch.Text):all.Where(r=>(group=="全部"||r.Group==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
+            mapRows=Comparing?MapComparison.Filter(all,group,MapSearch.Text):all.Where(r=>(group=="全部"||r.Group==group||r.County==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
             MapView.SetRows(mapRows,ActiveLayer,Comparing?EnabledComparisonLayers:null);
             MapGrid.ItemsSource=mapRows;
-            var sourceStatus=ActiveLayer switch{MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,MapLayer.Fire=>FireStatus.Text,_=>AirStatus.Text};
+            var sourceStatus=ActiveLayer switch{MapLayer.Construction=>ConstructionStatus.Text,MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,MapLayer.Fire=>FireStatus.Text,_=>AirStatus.Text};
             MapStatus.Text=$"{sourceStatus}\n篩選 {mapRows.Count} 筆；無有效座標 {mapRows.Count(r=>!r.Located)} 筆（僅列於表格）。色階為專題視覺分組。";
             if(ActiveLayer==MapLayer.Fire)MapStatus.Text=$"{sourceStatus.Split('\n')[0]}\n彙整 {mapRows.Count} 區／{mapRows.Sum(r=>r.Value??0)} 筆案件；無代表點 {mapRows.Count(r=>!r.Located)} 區。\n菱形為行政區代表點，非事故現場。筆數非災情等級；點選查看案件，詳細區可捲動。";
             if(ActiveLayer==MapLayer.Wind)MapStatus.Text+="\n風速以色彩分組；箭頭指向風吹去方向。圓點為靜風或方向資料不足；舊資料請看發布時間。";

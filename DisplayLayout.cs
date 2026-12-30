@@ -14,6 +14,7 @@ namespace _2026_WpfApp6;
 public partial class MainWindow
 {
     sealed class DisplayPreferences {
+        public int Theme {get;set;}
         public int Layout {get;set;}
         public int Scale {get;set;}=100;
         public int ExportDpi {get;set;}=144;
@@ -29,9 +30,10 @@ public partial class MainWindow
     {
         try {preferences=JsonSerializer.Deserialize<DisplayPreferences>(File.ReadAllText(preferencesPath))??new();}
         catch(Exception ex) when(ex is IOException or JsonException or UnauthorizedAccessException){ }
-        if(preferences.Ratios==null || preferences.Ratios.Length!=4)preferences.Ratios=new[]{0.55,0.55,0.55,0.55};
-        for(int i=0;i<4;i++) {
-            var parent=(Grid)((TabItem)Tabs.Items[i]).Content;
+        int[] chartTabs={0,1,2,3,5};
+        preferences.Ratios=(preferences.Ratios??Array.Empty<double>()).Concat(Enumerable.Repeat(0.55,chartTabs.Length)).Take(chartTabs.Length).ToArray();
+        for(int i=0;i<chartTabs.Length;i++) {
+            var parent=(Grid)((TabItem)Tabs.Items[chartTabs[i]]).Content;
             var chart=parent.Children.OfType<ContentControl>().First();
             var table=parent.Children.OfType<DataGrid>().First();
             parent.Children.Remove(chart);parent.Children.Remove(table);
@@ -90,7 +92,7 @@ public partial class MainWindow
     }
     void DisplayOptions_Changed(object sender,SelectionChangedEventArgs e) {
         if(!displayReady)return;
-        if(preferences.Layout!=LayoutChoice.SelectedIndex) preferences.Ratios=Enumerable.Repeat(LayoutChoice.SelectedIndex==2?0.72:0.55,4).ToArray();
+        if(preferences.Layout!=LayoutChoice.SelectedIndex) preferences.Ratios=Enumerable.Repeat(LayoutChoice.SelectedIndex==2?0.72:0.55,panes.Count).ToArray();
         ApplyDisplay();SaveDisplay();
     }
     void ApplyDisplay() {

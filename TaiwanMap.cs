@@ -191,16 +191,17 @@ public sealed class TaiwanMap : FrameworkElement
     }
     public void RetryTiles(){images.Clear();ViewChanged();}
     void Text(DrawingContext dc,string text,Point p,Brush color,double size=12)=>
-        dc.DrawText(new FormattedText(text,CultureInfo.GetCultureInfo("zh-TW"),FlowDirection.LeftToRight,new Typeface("Microsoft JhengHei"),size,color,VisualTreeHelper.GetDpi(this).PixelsPerDip),p);
+        dc.DrawText(new FormattedText(text,CultureInfo.GetCultureInfo("zh-TW"),FlowDirection.LeftToRight,new Typeface("Microsoft JhengHei"),size,(DarkTheme&&color==Brushes.DarkSlateGray)?Brushes.WhiteSmoke:(DarkTheme&&color==Brushes.SlateGray)?Brushes.LightGray:color,VisualTreeHelper.GetDpi(this).PixelsPerDip),p);
+    public bool DarkTheme {get;set;}
     protected override void OnRender(DrawingContext dc){
         base.OnRender(dc);
-        dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(230,242,248)),null,new Rect(RenderSize));
+        dc.DrawRectangle(new SolidColorBrush(DarkTheme?Color.FromRgb(21,44,59):Color.FromRgb(230,242,248)),null,new Rect(RenderSize));
         dc.PushClip(new RectangleGeometry(new Rect(0,48,ActualWidth,Math.Max(0,ActualHeight-BottomInset-48))));
         foreach(var ring in rings){
             if(ring.Count<3)continue;
             var geometry=new StreamGeometry();
             using(var g=geometry.Open()){g.BeginFigure(Project(ring[0].X,ring[0].Y),true,true);g.PolyLineTo(ring.Skip(1).Select(p=>Project(p.X,p.Y)).ToArray(),true,false);}
-            dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(248,250,241)),new Pen(Brushes.SlateGray,0.7),geometry);
+            dc.DrawGeometry(new SolidColorBrush(DarkTheme?Color.FromRgb(43,66,67):Color.FromRgb(248,250,241)),new Pen(Brushes.SlateGray,0.7),geometry);
         }
         if(streetsEnabled)foreach(var tile in VisibleTiles())if(images.TryGetValue(tile.Key,out var image))dc.DrawImage(image.Bitmap,new Rect(tile.Left,tile.Top,256,256));
         hits.Clear();
@@ -233,10 +234,10 @@ public sealed class TaiwanMap : FrameworkElement
             }
         }
         dc.Pop();
-        dc.DrawRectangle(Brushes.White,null,new Rect(0,0,ActualWidth,48));
+        dc.DrawRectangle(DarkTheme?Brushes.DarkSlateGray:Brushes.White,null,new Rect(0,0,ActualWidth,48));
         Text(dc,MapData.Title(layer),new Point(12,6),Brushes.DarkSlateGray,15);
         Text(dc,$"可定位 {rows.Count(r=>r.Located)} / {rows.Count} 筆 · z{zoom} · 點選標記查看詳細",new Point(12,28),Brushes.SlateGray,11);
-        dc.DrawRectangle(Brushes.White,null,new Rect(0,Math.Max(0,ActualHeight-BottomInset),ActualWidth,BottomInset));
+        dc.DrawRectangle(DarkTheme?Brushes.DarkSlateGray:Brushes.White,null,new Rect(0,Math.Max(0,ActualHeight-BottomInset),ActualWidth,BottomInset));
         if(layer==MapLayer.Comparison){
             int i=0;
             foreach(var entryLayer in MapComparison.Layers){

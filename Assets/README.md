@@ -18,3 +18,7 @@ This coastline is a small-scale geographic overview, not an administrative bound
 - Rebuild (optional): install Python `pyshp` and `shapely`, then run `python tools/build_district_points.py path/to/official.zip`. Python packages and the source ZIP are not app runtime dependencies. The JSON retains the archive SHA-256 for reproducibility.
 
 The inspected district-office directory was not used: the final coordinates come solely from the district boundary dataset above. No personal names or incident addresses are bundled.
+
+## Nationwide district points and county areas (ver13)
+
+The same TOWN_MOI_1140318 archive provides 368 district representative points in 22 jurisdictions. The county area file dissolves the district polygons and simplifies the result with a 0.0007-degree tolerance. The parking navigator uses parking coordinates; district representative points are used for approximate fire map symbols only. The construction layer uses county areas for an explicitly labelled spatial estimate when the source omits the county. To reproduce both national assets run `python tools/build_national_points.py path/to/official.zip` with pyshp and Shapely installed.

@@ -38,7 +38,7 @@ public partial class MainWindow : Window
     {
         mapPreferencesOverride=mapPreferencesPath;skipInitialRefresh=skipRefresh;
         InitializeComponent();
-        InitializeApiKeys();
+        InitializeApiKeys();InitializeNational();InitializeTdxKeys();
         AirCounty.ItemsSource = new[] { "全部縣市" }.Concat(counties);
         AirCounty.SelectedIndex = 0;
         WeatherCounty.ItemsSource = counties;
@@ -46,7 +46,7 @@ public partial class MainWindow : Window
         Road.ItemsSource = new[] { "全部國道" }; Road.SelectedIndex = 0;
         District.ItemsSource = new[] { "全部行政區" }; District.SelectedIndex = 0;
         ready = true;
-        InitializeDisplay();
+        InitializeDisplay();InitializeTheme();
         timer.Tick += async (_, _) => { if (AutoRefresh.IsChecked == true) await RefreshAll(); };
         Closed += (_, _) => { timer.Stop(); lifetime.Cancel(); service.Dispose(); };
         RenderAll();
@@ -58,7 +58,13 @@ public partial class MainWindow : Window
         // Reproducible report capture: screenshots are rendered from the real WPF controls.
         if (Environment.GetCommandLineArgs().Contains("--capture-report"))
         {
-            await CaptureReport();
+            try { await CaptureReport(); }
+            catch (Exception ex) {
+                Directory.CreateDirectory("tmp");
+                File.WriteAllText("tmp/capture-ver13-error.txt", ex.ToString());
+                Application.Current.Shutdown(1);
+                return;
+            }
             Close();
             return;
         }
@@ -78,8 +84,9 @@ public partial class MainWindow : Window
                 Load(() => service.Air(airKey, lifetime.Token), s => air = s, AirStatus, "空品", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromHours(3))),
                 Load(() => service.Weather(weatherKey, lifetime.Token), s => weather = s, WeatherStatus, "天氣", WeatherStamp),
                 Load(() => service.Traffic(lifetime.Token), s => traffic = s, TrafficStatus, "國道", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10))),
-                Load(() => service.Parking(lifetime.Token), s => parking = s, ParkingStatus, "停車", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(30))),
-                Load(() => service.Fire(lifetime.Token), s => fire = s, FireStatus, "消防", s => $"{s.Mode} · 取得 {s.Retrieved:MM/dd HH:mm} (+08:00) · {s.Rows.Count} 筆\n受理時間非資料更新時間；公開頁非完整出勤統計，無案件不代表無火災。"));
+                Load(LoadNationalParking, s => parking = s, ParkingStatus, "停車", ParkingStamp),
+                Load(LoadConstruction, s=>construction=s, ConstructionStatus, "道路施工", s=>$"{s.Mode} · {s.Rows.Count} 筆 · 取得 {s.Retrieved:MM/dd HH:mm}"),
+                Load(LoadNationalFire, s => fire = s, FireStatus, "消防", FireStamp));
             PopulateFilters();
             RenderAll();
             StatusText.Text = "更新完成；請查看各分頁來源狀態。Ctrl / Shift 可複選列後匯出。";
@@ -119,7 +126,7 @@ public partial class MainWindow : Window
     {
         ready = false;
         SetOptions(Road, "全部國道", traffic?.Rows.Select(r => r.Road) ?? Array.Empty<string>());
-        SetOptions(District, "全部行政區", parking?.Rows.Select(r => r.District) ?? Array.Empty<string>());
+        SetOptions(District, "全部行政區", parking?.Rows.Where(r=>ParkingCounty.SelectedIndex==0||r.County==ParkingCounty.SelectedItem as string).Select(r => r.District) ?? Array.Empty<string>());
         ready = true;
     }
     static void SetOptions(ComboBox box, string all, IEnumerable<string> values)
@@ -128,6 +135,7 @@ public partial class MainWindow : Window
         var options = new[] { all }.Concat(values.Where(v => v != "").Distinct().OrderBy(v => v)).ToList();
         box.ItemsSource = options; box.SelectedItem = previous != null && options.Contains(previous) ? previous : all;
     }
+    void ParkingCounty_Changed(object sender,SelectionChangedEventArgs e){if(ready){PopulateFilters();RenderAll();}}
     void Filter_Changed(object sender, SelectionChangedEventArgs e) { if (ready) RenderAll(); }
     void Search_Changed(object sender, TextChangedEventArgs e) { if (ready) RenderAll(); }
     void Available_Changed(object sender, RoutedEventArgs e) { if (ready) RenderAll(); }
@@ -142,9 +150,9 @@ public partial class MainWindow : Window
         var a = (air?.Rows ?? new()).Where(r => (AirCounty.SelectedIndex == 0 || r.County == AirCounty.SelectedItem as string) && Contains(r.Station, AirSearch.Text)).ToList();
         var w = (weather?.Rows ?? new()).Where(r => r.County == WeatherCounty.SelectedItem as string).OrderBy(r => r.Start).ToList();
         var t = (traffic?.Rows ?? new()).Where(r => (Road.SelectedIndex == 0 || r.Road == Road.SelectedItem as string) && Contains(r.Id + r.Mile, TrafficSearch.Text)).ToList();
-        var p = (parking?.Rows ?? new()).Where(r => (District.SelectedIndex == 0 || r.District == District.SelectedItem as string) && Contains(r.Name + r.Address, ParkingSearch.Text) && (AvailableOnly.IsChecked != true || r.Available > 0)).ToList();
+        var p = (parking?.Rows ?? new()).Where(r => (ParkingCounty.SelectedIndex==0||r.County==ParkingCounty.SelectedItem as string) && (District.SelectedIndex == 0 || r.District == District.SelectedItem as string) && Contains(r.Name + r.Address, ParkingSearch.Text) && (AvailableOnly.IsChecked != true || r.Available > 0)).ToList();
         RenderMap();
-        RenderContext();
+        RenderContext();RenderConstruction();
         AirGrid.ItemsSource = a; WeatherGrid.ItemsSource = w; TrafficGrid.ItemsSource = t; ParkingGrid.ItemsSource = p;
         var average = a.Select(r => r.Pm25).Where(n => n.HasValue).ToList();
         AirKpi.Text = average.Count > 0 ? $"{average.Average():F1} μg/m³" : "尚無有效值";
@@ -161,8 +169,8 @@ public partial class MainWindow : Window
         ParkingPlot.Model = Bars("剩餘車位最多 12 場 · 一般小型車", "格", p.Where(r => r.Available.HasValue).OrderByDescending(r => r.Available).Take(12).Select(r => (r.Name, r.Available!.Value)), "#168F80");
         WeatherPlot.Model = WeatherChart(w);
     }
-    static PlotModel Model(string title) => new() { Title = title, TitleFontSize = 15, DefaultFont = "Microsoft JhengHei", DefaultFontSize = 11, TextColor = OxyColor.Parse("#244456"), PlotAreaBorderColor = OxyColor.Parse("#DDE6EC"), Background = OxyColors.White };
-    static PlotModel Bars(string title, string unit, IEnumerable<(string Label, double Value)> values, string color)
+    PlotModel Model(string title) => new() { Title = title, TitleFontSize = 15, DefaultFont = "Microsoft JhengHei", DefaultFontSize = 11, TextColor = OxyColor.Parse(darkTheme?"#E1ECF0":"#244456"), PlotAreaBorderColor = OxyColor.Parse(darkTheme?"#415665":"#DDE6EC"), Background = OxyColor.Parse(darkTheme?"#182735":"#FFFFFF") };
+    PlotModel Bars(string title, string unit, IEnumerable<(string Label, double Value)> values, string color)
     {
         var rows = values.Reverse().ToList();
         var model = Model(title);
@@ -176,7 +184,7 @@ public partial class MainWindow : Window
         model.Series.Add(bars);
         return model;
     }
-    static PlotModel WeatherChart(List<WeatherRow> rows)
+    PlotModel WeatherChart(List<WeatherRow> rows)
     {
         var model = Model("溫度與相對濕度 · 預報時序");
         if (rows.Count == 0) model.Subtitle = "請在設定填入氣象署 API 授權碼，再按更新。";
@@ -204,17 +212,25 @@ public partial class MainWindow : Window
                 "ver1 離線快照（非即時）", new DateTimeOffset(File.GetLastWriteTime(Path.Combine(AppContext.BaseDirectory, "data.json"))), OpenDataService.AirSource);
             weather = OpenDataService.Cache<WeatherRow>("weather") ?? weather;
             traffic = OpenDataService.Cache<TrafficRow>("traffic") ?? traffic;
-            parking = OpenDataService.Cache<ParkingRow>("parking") ?? parking;
+            var offlineParking = LocalSnapshot.Read<ParkingRow>(Path.Combine(NationalFolder,"parking-national.json"));
+            if (offlineParking != null) parking = offlineParking with { Mode="離線停車快取", Rows=offlineParking.Rows.Select(r=>r with{Mode="離線快取 · "+r.Mode}).ToList() };
+            else parking ??= OpenDataService.Cache<ParkingRow>("parking");
+            var offlineFire = LocalSnapshot.Read<FireRow>(Path.Combine(NationalFolder,"fire-national.json"));
+            if (offlineFire != null) {
+                fire=offlineFire with {Mode="離線消防快取",Rows=offlineFire.Rows.Select(r=>r with{Mode="離線快取 · "+r.Mode}).ToList()};
+                FireStatus.Text=FireStamp(fire);
+            }
             AirStatus.Text = Stamp(air, air.Rows.Select(r => r.Published), TimeSpan.FromHours(3));
             if (weather != null) WeatherStatus.Text = WeatherStamp(weather);
             if (traffic != null) TrafficStatus.Text = Stamp(traffic, traffic.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10));
-            if (parking != null) ParkingStatus.Text = Stamp(parking, parking.Rows.Select(r => r.Published), TimeSpan.FromMinutes(30));
+            if (parking != null) ParkingStatus.Text = ParkingStamp(parking);
+            var storedConstruction=LocalSnapshot.Read<ConstructionRow>(Path.Combine(NationalFolder,"construction.json"));if(storedConstruction!=null){construction=storedConstruction with{Mode="離線施工快取"};ConstructionStatus.Text=$"離線施工快取 · 取得 {construction.Retrieved:g}";}
             PopulateFilters(); RenderAll();
             StatusText.Text = "已載入可用離線資料；各分頁標示來源模式及原始時間。";
         }
         catch (Exception ex) { StatusText.Text = "離線資料無法讀取：" + ex.Message; }
     }
-    DataGrid? CurrentGrid => Tabs.SelectedIndex switch { 0 => AirGrid, 1 => WeatherGrid, 2 => TrafficGrid, 3 => ParkingGrid, 4 => MapGrid, _ => null };
+    DataGrid? CurrentGrid => Tabs.SelectedIndex switch { 0 => AirGrid, 1 => WeatherGrid, 2 => TrafficGrid, 3 => ParkingGrid, 4 => MapGrid, 5 => ConstructionGrid, _ => null };
     void SelectAll_Click(object sender, RoutedEventArgs e) => CurrentGrid?.SelectAll();
     void Export_Click(object sender, RoutedEventArgs e)
     {
@@ -231,6 +247,7 @@ public partial class MainWindow : Window
             var (source, mode, retrieved) = Tabs.SelectedIndex switch {
                 0 => (air!.Source, air.Mode, air.Retrieved),
                 1 => (weather!.Source, weather.Mode, weather.Retrieved),
+                5 => (construction!.Source,construction.Mode,construction.Retrieved),
                 2 => (traffic!.Source, traffic.Mode, traffic.Retrieved),
                 _ => (parking!.Source, parking.Mode, parking.Retrieved)
             };
@@ -287,10 +304,10 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver12");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver13");
         Directory.CreateDirectory(folder);
         if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
-        if(Tabs.Items.Count!=5 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");
+        if(Tabs.Items.Count!=6 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");
         if(AirKey.IsVisible || WeatherKey.IsVisible || OfflineButton.IsVisible) throw new InvalidOperationException("設定控制項不應顯示於主頁");
         AirCounty.SelectedItem = "臺南市";
         if (AirGrid.Items.Cast<AirRow>().Any(r => r.County != "臺南市")) throw new InvalidOperationException("縣市篩選驗證失敗");
@@ -306,6 +323,7 @@ public partial class MainWindow : Window
             ExportService.Write(Path.Combine(exportFolder, "selected-parking.csv"), selected, parking.Source, parking.Mode, parking.Retrieved);
             ExportService.Write(Path.Combine(exportFolder, "selected-parking.json"), selected, parking.Source, parking.Mode, parking.Retrieved);
         }
+        await CaptureVer13(folder);
         for (int i = 0; i < 5; i++) {
             Tabs.SelectedIndex = i; UpdateLayout();
             if (i == 3 && ParkingGrid.Items.Count >= 2) { ParkingGrid.SelectedItems.Add(ParkingGrid.Items[0]); ParkingGrid.SelectedItems.Add(ParkingGrid.Items[1]); }
@@ -417,6 +435,6 @@ public partial class MainWindow : Window
         if(restored.Scale!=preferences.Scale || restored.ExportDpi!=preferences.ExportDpi || restored.Layout!=preferences.Layout) throw new InvalidOperationException("版面儲存驗證失敗");
         if(MapView.LoadedTileCount!=0) throw new InvalidOperationException("自動測試不應下載道路圖磚");
         File.WriteAllText(Path.Combine(folder,"ver12-verification.txt"),"PASS: independent blank-key tests without network, button recovery, changed-input result invalidation, late result rejected; API screenshots still blocked; context open/close; default smoke filter and all-cases switch; synthetic wind 33.3% display with explicit synthetic label; selected fire export with district only; existing regression verification in verification.txt.");
-        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: isolated synthetic-key save, startup reload, uncheck-forget and clear button; no real stored/environment keys used by capture; five data/map main tabs and three gear settings tabs; settings hidden on main page; API fields/apply button in gear; API screenshot blocked before writing file; keys retained in memory across closing/reopening and excluded from display preferences; sources/offline button accessible; safe settings screenshots; navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
+        File.WriteAllText(Path.Combine(folder,"verification.txt"),"PASS: isolated synthetic-key save, startup reload, uncheck-forget and clear button; no real stored/environment keys used by capture; six data/map main tabs and three gear settings tabs; settings hidden on main page; API fields/apply button in gear; API screenshot blocked before writing file; keys retained in memory across closing/reopening and excluded from display preferences; sources/offline button accessible; safe settings screenshots; navigation destination and button state for parking table/map; disabled after deselection and hidden for non-parking layers; gear settings hidden/open/close; original four map layers, detail selection and per-layer export; street focus z17 and zoom limits 5-19; no automatic tile downloads; map data/filter; horizontal/chart-first layouts; 150% scale; 96/192/300 DPI dimensions and metadata; preferences round-trip. Browser launch is not invoked by automation.");
     }
 }

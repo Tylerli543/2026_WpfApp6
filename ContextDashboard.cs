@@ -52,7 +52,7 @@ public partial class MainWindow
         if(summary.SpeedCount>0)bars.Add(("弱風",100.0*summary.Weak/summary.SpeedCount));
         WindPlot.Model=Bars("測站占比（非污染貢獻率）","%",bars,"#168F80");
         WindPlot.Model.Axes.OfType<OxyPlot.Axes.LinearAxis>().First().Maximum=100;
-        var events=(fire?.Rows??new()).Where(r=>SmokeOnly.IsChecked!=true||r.SmokeRelated).OrderByDescending(r=>DataTime.Parse(r.Accepted)).ToList();
+        var events=(fire?.Rows??new()).Where(r=>(AirCounty.SelectedIndex==0||r.County==AirCounty.SelectedItem as string)&&(SmokeOnly.IsChecked!=true||r.SmokeRelated)).OrderByDescending(r=>DataTime.Parse(r.Accepted)).ToList();
         FireGrid.ItemsSource=events;
         FireCount.Text=$"顯示 {events.Count} 筆／公開頁 {fire?.Rows.Count??0} 筆；僅供事件對照，無法推算煙霧排放量或污染占比。";
     }

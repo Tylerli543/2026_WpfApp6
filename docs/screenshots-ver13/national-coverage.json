@@ -1,0 +1,359 @@
+{
+  "Construction": 432,
+  "Parking": [
+    {
+      "Topic": "停車",
+      "County": "宜蘭縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "花蓮縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "金門縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "南投縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "屏東縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "苗栗縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "桃園市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "高雄市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "基隆市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "連江縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "雲林縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "新北市",
+      "Status": "取得成功",
+      "Count": 1323,
+      "Retrieved": "2026-12-30T19:35:38.4872165+08:00",
+      "Source": "https://data.gov.tw/dataset/122955"
+    },
+    {
+      "Topic": "停車",
+      "County": "新竹市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "新竹縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "嘉義市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "嘉義縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "彰化縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "臺中市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "臺北市",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "臺東縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    },
+    {
+      "Topic": "停車",
+      "County": "臺南市",
+      "Status": "取得成功",
+      "Count": 286,
+      "Retrieved": "2026-12-30T19:36:00.3084301+08:00",
+      "Source": "https://data.gov.tw/dataset/102772"
+    },
+    {
+      "Topic": "停車",
+      "County": "澎湖縣",
+      "Status": "尚未設定 TDX 金鑰；未取得",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://data.gov.tw/dataset/161174"
+    }
+  ],
+  "Fire": [
+    {
+      "Topic": "消防",
+      "County": "宜蘭縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 1,
+      "Retrieved": "2026-12-30T19:35:40.4020718+08:00",
+      "Source": "https://nfa119.e-land.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "花蓮縣",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "金門縣",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "南投縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 10,
+      "Retrieved": "2026-12-30T19:35:39.8475936+08:00",
+      "Source": "https://www.ntfd.gov.tw/index.php?act=caselist"
+    },
+    {
+      "Topic": "消防",
+      "County": "屏東縣",
+      "Status": "連線逾時；無資料",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://ptloc119.ptfire.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "苗栗縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 6,
+      "Retrieved": "2026-12-30T19:35:39.7289633+08:00",
+      "Source": "https://119mlfire.mlfd.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "桃園市",
+      "Status": "取得成功；僅公開清單",
+      "Count": 9,
+      "Retrieved": "2026-12-30T19:35:39.4888183+08:00",
+      "Source": "https://www.tyfd.gov.tw/cht/index.php?act=caselist"
+    },
+    {
+      "Topic": "消防",
+      "County": "高雄市",
+      "Status": "取得成功；僅公開清單",
+      "Count": 15,
+      "Retrieved": "2026-12-30T19:35:40.2876987+08:00",
+      "Source": "https://119dts.fdkc.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "基隆市",
+      "Status": "取得成功；僅公開清單",
+      "Count": 3,
+      "Retrieved": "2026-12-30T19:35:38.7571358+08:00",
+      "Source": "https://klc-dt.klfd.klcg.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "連江縣",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "雲林縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 4,
+      "Retrieved": "2026-12-30T19:35:40.2637033+08:00",
+      "Source": "https://119.ylfire.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "新北市",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "新竹市",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "新竹縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 6,
+      "Retrieved": "2026-12-30T19:35:38.620104+08:00",
+      "Source": "https://119.hcfd.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "嘉義市",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "嘉義縣",
+      "Status": "尚未介接可驗證公開案件；不代表無火災",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": ""
+    },
+    {
+      "Topic": "消防",
+      "County": "彰化縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 3,
+      "Retrieved": "2026-12-30T19:35:39.5985787+08:00",
+      "Source": "https://www.chfd.gov.tw/RealInfo/index.aspx?Parser=99,3,29"
+    },
+    {
+      "Topic": "消防",
+      "County": "臺中市",
+      "Status": "取得成功；僅公開清單",
+      "Count": 10,
+      "Retrieved": "2026-12-30T19:36:00.3086873+08:00",
+      "Source": "https://www.fire.taichung.gov.tw/caselist/index.asp?Parser=99,8,226"
+    },
+    {
+      "Topic": "消防",
+      "County": "臺北市",
+      "Status": "取得成功；僅公開清單",
+      "Count": 25,
+      "Retrieved": "2026-12-30T19:35:39.6631172+08:00",
+      "Source": "https://service119.119.gov.taipei/service119/citizenCase/caseList"
+    },
+    {
+      "Topic": "消防",
+      "County": "臺東縣",
+      "Status": "連線或憑證驗證失敗；無資料",
+      "Count": 0,
+      "Retrieved": null,
+      "Source": "https://dt.ttfd.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "臺南市",
+      "Status": "取得成功；僅公開清單",
+      "Count": 28,
+      "Retrieved": "2026-12-30T19:35:40.2308902+08:00",
+      "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html"
+    },
+    {
+      "Topic": "消防",
+      "County": "澎湖縣",
+      "Status": "取得成功；僅公開清單",
+      "Count": 0,
+      "Retrieved": "2026-12-30T19:35:40.4993335+08:00",
+      "Source": "https://119dts.phfd.gov.tw/DTS/caselist/html"
+    }
+  ]
+}

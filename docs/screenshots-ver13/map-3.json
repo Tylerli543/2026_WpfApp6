@@ -1,0 +1,32 @@
+﻿{
+  "Source": "https://data.gov.tw/dataset/122955",
+  "Mode": "新北官方 API 線上取得",
+  "RetrievedAt": "2026-12-30T19:35:38.4872165+08:00",
+  "ExportedAt": "2026-12-30T19:36:12.7663053+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "parking:NewTaipei:010056",
+      "Group": "板橋區",
+      "Name": "遠東百貨停車場",
+      "Value": null,
+      "Unit": "格",
+      "Longitude": 121.46449194269124,
+      "Latitude": 25.01092516955305,
+      "Published": "",
+      "Details": "【全臺停車場】\n新北市 遠東百貨停車場 / 板橋區\n代碼：NewTaipei:010056\n剩餘一般小型車位：未知 格\n一般小型車總格位：453 格\n地址：板橋區中山路一段152號\n收費：小型車計時60元;\n營業時間：0~24時\n資料時間：\n時間未知\n取得成功；來源未提供發布時間，取得時間不等於更新時間\n來源模式：新北官方 API 線上取得\n取得：2026/12/30 19:35 +08:00\n資料來源：https://data.gov.tw/dataset/122955\n座標：121.464492, 25.010925",
+      "Color": "#8995A3",
+      "Source": "https://data.gov.tw/dataset/122955",
+      "Mode": "新北官方 API 線上取得",
+      "Retrieved": "2026-12-30T19:35:38.4872165+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 3,
+      "County": "新北市",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "全臺停車場"
+    }
+  ]
+}

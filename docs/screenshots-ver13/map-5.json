@@ -1,0 +1,32 @@
+﻿{
+  "Source": "https://nfa119.e-land.gov.tw/DTS/caselist/html",
+  "Mode": "官方公開案件",
+  "RetrievedAt": "2026-12-30T19:35:40.4020718+08:00",
+  "ExportedAt": "2026-12-30T19:36:13.5280754+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "fire:宜蘭縣蘇澳鎮",
+      "Group": "蘇澳鎮",
+      "Name": "宜蘭縣蘇澳鎮 · 行政區彙整",
+      "Value": 1,
+      "Unit": "筆",
+      "Longitude": 121.85627374506595,
+      "Latitude": 24.543453770000042,
+      "Published": "2026-12-18T16:55:47.0000000+08:00",
+      "Details": "【各地消防】\n宜蘭縣 / 蘇澳鎮 · 1 筆公開案件\n行政區代表點（非事故現場）· 火災／燃燒／冒煙\n\n案件 宜蘭縣:1 · 火災\n受理：2026-12-18T16:55:47.0000000+08:00 (+08:00)\n執行：已返隊\n\n定位：行政區內代表點，非事故現場；不是區公所或消防分隊位置。\n受理時間非更新時間，已返隊及舊案不等於仍在燃燒。公開頁非完整出勤統計；筆數非災情等級或污染貢獻。\n代表點來源：https://data.gov.tw/dataset/7441（TOWN_MOI_1140318 區界內取點）\n來源模式：官方公開案件\n取得：2026/12/30 19:35 +08:00\n資料來源：https://nfa119.e-land.gov.tw/DTS/caselist/html\n座標：121.856274, 24.543454",
+      "Color": "#E5A83E",
+      "Source": "https://nfa119.e-land.gov.tw/DTS/caselist/html",
+      "Mode": "官方公開案件",
+      "Retrieved": "2026-12-30T19:35:40.4020718+08:00",
+      "DirectionDegrees": null,
+      "Approximate": true,
+      "LocationSource": "https://data.gov.tw/dataset/7441",
+      "Layer": 5,
+      "County": "宜蘭縣",
+      "Located": true,
+      "LocationStatus": "行政區代表點（非現場）",
+      "LayerName": "各地消防"
+    }
+  ]
+}
