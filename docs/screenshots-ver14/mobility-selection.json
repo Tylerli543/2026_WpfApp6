@@ -1,0 +1,96 @@
+﻿{
+  "Mode": "地圖選取列（來源與時間逐列保留）",
+  "ExportedAt": "2026-12-31T00:58:56.8694912+08:00",
+  "Count": 3,
+  "Sources": [
+    {
+      "LayerName": "道路施工",
+      "Source": "https://data.gov.tw/dataset/15221",
+      "Mode": "警廣道路施工通報（非所有工地）",
+      "Retrieved": "2026-12-31T00:58:52.8911673+08:00"
+    },
+    {
+      "LayerName": "國道車流",
+      "Source": "https://data.gov.tw/dataset/37662",
+      "Mode": "線上取得",
+      "Retrieved": "2026-12-31T00:58:32.1924906+08:00"
+    },
+    {
+      "LayerName": "全臺停車場",
+      "Source": "https://data.gov.tw/dataset/122955",
+      "Mode": "新北官方 API 線上取得",
+      "Retrieved": "2026-12-31T00:58:31.7151579+08:00"
+    }
+  ],
+  "Rows": [
+    {
+      "Id": "work:11512300304-0",
+      "Group": "新北市",
+      "Name": "(特2號道路)-台65線 施工",
+      "Value": 1,
+      "Unit": "筆",
+      "Longitude": 121.44097,
+      "Latitude": 25.06058,
+      "Published": "2026-12-30 21:42:33.883",
+      "Details": "【道路施工】\n新北市（依通報點與簡化縣市界推估）\n(特2號道路)-台65線  南下\n南下在0.6公里到1.8公里之間.過泰山~新莊一交流道.移動性施工.時間:21:00～翌日6:00\n發生：2026-12-30 19:47:00.0000000\n更新：2026-12-30 21:42:33.883\n通報：公路局北區養護工程分局(中和段)\n來源模式：警廣道路施工通報（非所有工地）\n取得：2026/12/31 00:58 +08:00\n資料來源：https://data.gov.tw/dataset/15221\n座標：121.440970, 25.060580",
+      "Color": "#D68035",
+      "Source": "https://data.gov.tw/dataset/15221",
+      "Mode": "警廣道路施工通報（非所有工地）",
+      "Retrieved": "2026-12-31T00:58:52.8911673+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 7,
+      "County": "新北市",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "道路施工"
+    },
+    {
+      "Id": "traffic:VD-N1-N-33-I-EN-33-台65線",
+      "Group": "台65線",
+      "Name": "台65線 N 32K+920",
+      "Value": 2,
+      "Unit": "輛/分",
+      "Longitude": 121.439005,
+      "Latitude": 25.064215,
+      "Published": "2026-12-31T00:56:00+08:00",
+      "Details": "【國道車流】\n台65線 / N / 32K+920\n偵測器：VD-N1-N-33-I-EN-33-台65線\n車流：2 輛/分\n車道均速：79 km/h\n狀態：正常\n資料時間：2026-12-31T00:56:00+08:00\n來源時間正常\n來源模式：線上取得\n取得：2026/12/31 00:58 +08:00\n資料來源：https://data.gov.tw/dataset/37662\n座標：121.439005, 25.064215",
+      "Color": "#E5A83E",
+      "Source": "https://data.gov.tw/dataset/37662",
+      "Mode": "線上取得",
+      "Retrieved": "2026-12-31T00:58:32.1924906+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 2,
+      "County": "新北市",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "國道車流"
+    },
+    {
+      "Id": "parking:NewTaipei:050131",
+      "Group": "新莊區",
+      "Name": "A4新莊副都心站停車場",
+      "Value": 7,
+      "Unit": "格",
+      "Longitude": 121.44611358197602,
+      "Latitude": 25.05946267224927,
+      "Published": "",
+      "Details": "【全臺停車場】\n新北市 A4新莊副都心站停車場 / 新莊區\n代碼：NewTaipei:050131\n剩餘一般小型車位：7 格\n一般小型車總格位：19 格\n地址：新北市新莊區新北大道4段188號\n收費：小型車計時30元;小型車月租2000元;身障車月租1000元;機車計次30元;機車月租300元;\n營業時間：0~24時\n資料時間：\n時間未知\n取得成功；來源未提供發布時間，取得時間不等於更新時間\n來源模式：新北官方 API 線上取得\n取得：2026/12/31 00:58 +08:00\n資料來源：https://data.gov.tw/dataset/122955\n座標：121.446114, 25.059463",
+      "Color": "#E5A83E",
+      "Source": "https://data.gov.tw/dataset/122955",
+      "Mode": "新北官方 API 線上取得",
+      "Retrieved": "2026-12-31T00:58:31.7151579+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 3,
+      "County": "新北市",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "全臺停車場"
+    }
+  ]
+}

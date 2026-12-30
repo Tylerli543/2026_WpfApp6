@@ -1,0 +1,1 @@
+PASS: independent blank-key tests without network, button recovery, changed-input result invalidation, late result rejected; API screenshots still blocked; context open/close; default smoke filter and all-cases switch; synthetic wind 33.3% display with explicit synthetic label; selected fire export with district only; existing regression verification in verification.txt.

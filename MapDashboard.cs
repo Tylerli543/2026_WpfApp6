@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using _2026_WpfApp6.Services;
+using _2026_WpfApp6.Models;
 
 namespace _2026_WpfApp6;
 public partial class MainWindow
@@ -13,7 +14,32 @@ public partial class MainWindow
     bool mapReady, mapUpdating;
     MapLayer ActiveLayer => (MapLayer)Math.Max(0,MapLayerChoice.SelectedIndex);
     bool Comparing=>ActiveLayer==MapLayer.Comparison;
-    List<MapLayer> EnabledComparisonLayers=>MapComparison.Layers.Where(l=>l switch{MapLayer.Air=>OverlayAir.IsChecked==true,MapLayer.Wind=>OverlayWind.IsChecked==true,_=>OverlayFire.IsChecked==true}).ToList();
+    List<MapLayer> EnabledComparisonLayers => MapComparison.Layers.Where(layer => (layer switch {
+        MapLayer.Air => OverlayAir, MapLayer.Wind => OverlayWind, MapLayer.Fire => OverlayFire,
+        MapLayer.Construction => OverlayConstruction, MapLayer.Traffic => OverlayTraffic, MapLayer.Parking => OverlayParking,
+        _ => throw new ArgumentOutOfRangeException(nameof(layer))
+    }).IsChecked==true).ToList();
+
+    Snapshot<TrafficRow>? mappedTraffic;
+    List<MapMarker> trafficMarkers=new();
+    List<MapMarker> TrafficMarkers()
+    {
+        if(!ReferenceEquals(traffic,mappedTraffic)){
+            trafficMarkers=MapData.Traffic(traffic,countyBoundaries);
+            mappedTraffic=traffic;
+        }
+        return trafficMarkers;
+    }
+    List<MapMarker> LayerMarkers(MapLayer layer,DateTimeOffset? forecastStart) => layer switch {
+        MapLayer.Construction => MapData.Construction(construction),
+        MapLayer.Weather => MapData.Weather(weather,forecastStart),
+        MapLayer.Traffic => TrafficMarkers(),
+        MapLayer.Parking => MapData.Parking(parking),
+        MapLayer.Wind => MapData.Wind(air),
+        MapLayer.Fire => MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true),
+        MapLayer.Air => MapData.Air(air),
+        _ => throw new ArgumentOutOfRangeException(nameof(layer))
+    };
     List<MapMarker> mapRows=new();
     readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.LoadNational(Path.Combine(AppContext.BaseDirectory,"Assets","taiwan-district-points.json"));
     void InitializeMap() {
@@ -32,9 +58,25 @@ public partial class MainWindow
     }
     void MapLayer_Changed(object sender,SelectionChangedEventArgs e) {
         if(!mapReady || mapUpdating)return;
-        mapUpdating=true;mapRegion=Comparing?"臺南市":"全部";MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
+        mapUpdating=true;mapRegion="全部";MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
         RenderMap();MapView.Reset();
         if(ActiveLayer is MapLayer.Parking or MapLayer.Fire or MapLayer.Comparison or MapLayer.Construction) {MapView.UpdateLayout();MapView.FitRows();}
+    }
+    void ShowConstructionNearby_Click(object sender,RoutedEventArgs e)
+    {
+        if(MapGrid.SelectedItem is not MapMarker {Layer:MapLayer.Construction,Located:true} site)return;
+        // A site-name or county filter would otherwise hide nearby lots and detectors across county lines.
+        mapUpdating=true;
+        try {
+            MapLayerChoice.SelectedIndex=(int)MapLayer.Comparison;
+            OverlayConstruction.IsChecked=OverlayTraffic.IsChecked=OverlayParking.IsChecked=true;
+            mapRegion="全部";MapSearch.Clear();
+        } finally {mapUpdating=false;}
+        RenderMap();
+        MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==site.Id);
+        MapView.RestoreViewport(new(site.Longitude!.Value,site.Latitude!.Value,13));
+        QueueMapSave();
+        StatusText.Text="已開啟施工周邊的國道車流與停車場圖層，可縮放查看可用資料。";
     }
     void OverlayLayer_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
     void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
@@ -75,16 +117,8 @@ public partial class MainWindow
             MapOverlayControls.Visibility=Comparing?Visibility.Visible:Visibility.Collapsed;
             MapFireSmokeOnly.Visibility=ActiveLayer==MapLayer.Fire||(Comparing&&OverlayFire.IsChecked==true)?Visibility.Visible:Visibility.Collapsed;
             var start=(MapTime.SelectedItem as ForecastOption)?.Start;
-            var all=ActiveLayer switch {
-                MapLayer.Construction=>MapData.Construction(construction),
-                MapLayer.Weather=>MapData.Weather(weather,start),
-                MapLayer.Traffic=>MapData.Traffic(traffic),
-                MapLayer.Parking=>MapData.Parking(parking),
-                MapLayer.Wind=>MapData.Wind(air),
-                MapLayer.Fire=>MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true),
-                MapLayer.Comparison=>MapComparison.Combine(MapData.Air(air).Concat(MapData.Wind(air)).Concat(MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true)),EnabledComparisonLayers),
-                _=>MapData.Air(air)
-            };
+            var enabled=EnabledComparisonLayers;
+            var all=Comparing ? MapComparison.Combine(enabled,layer=>LayerMarkers(layer,start)) : LayerMarkers(ActiveLayer,start);
             // Keep the chosen region even before data arrives, during outages or with every layer off.
             var regionNames=all.Select(r=>Comparing?MapComparison.Region(r):r.Group);
             if(ActiveLayer is MapLayer.Parking or MapLayer.Fire)regionNames=regionNames.Concat(all.Select(r=>r.County));
@@ -92,19 +126,21 @@ public partial class MainWindow
             MapGroup.ItemsSource=groups;MapGroup.SelectedItem=mapRegion;
             string group=(string)MapGroup.SelectedItem;
             mapRows=Comparing?MapComparison.Filter(all,group,MapSearch.Text):all.Where(r=>(group=="全部"||r.Group==group||r.County==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
-            MapView.SetRows(mapRows,ActiveLayer,Comparing?EnabledComparisonLayers:null);
+            MapView.SetRows(mapRows,ActiveLayer,Comparing?enabled:null);
             MapGrid.ItemsSource=mapRows;
             var sourceStatus=ActiveLayer switch{MapLayer.Construction=>ConstructionStatus.Text,MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,MapLayer.Fire=>FireStatus.Text,_=>AirStatus.Text};
             MapStatus.Text=$"{sourceStatus}\n篩選 {mapRows.Count} 筆；無有效座標 {mapRows.Count(r=>!r.Located)} 筆（僅列於表格）。色階為專題視覺分組。";
             if(ActiveLayer==MapLayer.Fire)MapStatus.Text=$"{sourceStatus.Split('\n')[0]}\n彙整 {mapRows.Count} 區／{mapRows.Sum(r=>r.Value??0)} 筆案件；無代表點 {mapRows.Count(r=>!r.Located)} 區。\n菱形為行政區代表點，非事故現場。筆數非災情等級；點選查看案件，詳細區可捲動。";
             if(ActiveLayer==MapLayer.Wind)MapStatus.Text+="\n風速以色彩分組；箭頭指向風吹去方向。圓點為靜風或方向資料不足；舊資料請看發布時間。";
             if(Comparing) {
-                var enabled=EnabledComparisonLayers;
                 var lines=new List<string>();
                 if(enabled.Contains(MapLayer.Air)||enabled.Contains(MapLayer.Wind))lines.Add("空品／風場："+AirStatus.Text.Split('\n')[0]);
                 if(enabled.Contains(MapLayer.Fire))lines.Add("消防："+FireStatus.Text.Split('\n')[0]);
-                lines.Add(enabled.Count==0?"尚未勾選圖層；請勾選上方空品、風場或消防。":string.Join(" · ",enabled.Select(l=>$"{MapData.LayerName(l)} {mapRows.Count(r=>r.Layer==l)} 筆"))+$" · 無座標 {mapRows.Count(r=>!r.Located)} 筆");
-                lines.Add("不同時間資料僅供對照，不代表污染因果；消防為行政區代表點。風標記右上微移並連回測站，匯出座標不變。");
+                if(enabled.Contains(MapLayer.Construction))lines.Add("施工："+ConstructionStatus.Text.Split('\n')[0]);
+                if(enabled.Contains(MapLayer.Traffic))lines.Add("國道車流："+TrafficStatus.Text.Split('\n')[0]);
+                if(enabled.Contains(MapLayer.Parking))lines.Add("停車："+ParkingStatus.Text.Split('\n')[0]);
+                lines.Add(enabled.Count==0?"尚未勾選圖層；請勾選要對照的資料。":string.Join(" · ",enabled.Select(l=>$"{MapData.LayerName(l)} {mapRows.Count(r=>r.Layer==l)} 筆"))+$" · 無座標 {mapRows.Count(r=>!r.Located)} 筆");
+                if(enabled.Contains(MapLayer.Fire)||enabled.Contains(MapLayer.Wind))lines.Add("不同時間資料僅供對照，不代表污染因果；消防為行政區代表點。風標記右上微移並連回測站，匯出座標不變。");
                 MapStatus.Text=string.Join("\n",lines);
             }
             MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==selectedId);

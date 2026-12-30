@@ -15,7 +15,7 @@ static class Ver11Tests
         check(all.All(r=>r.Details.StartsWith($"【{r.LayerName}】")),"Every map detail begins with explicit layer label");
         for(int mask=0;mask<8;mask++) {
             var enabled=MapComparison.Layers.Where((_,i)=>(mask&(1<<i))!=0).ToList();
-            var combined=MapComparison.Combine(all,enabled);
+            var combined=MapComparison.Combine(enabled,layer=>all.Where(r=>r.Layer==layer));
             int expected=(enabled.Contains(MapLayer.Air)?2:0)+(enabled.Contains(MapLayer.Wind)?2:0)+(enabled.Contains(MapLayer.Fire)?1:0);
             check(combined.Count==expected&&combined.All(r=>enabled.Contains(r.Layer)),"Checkbox subset "+mask+" includes only enabled layers");
         }

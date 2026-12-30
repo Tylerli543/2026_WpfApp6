@@ -11,14 +11,16 @@ public partial class MainWindow
 {
     Uri? SelectedParkingDestination => ParkingGrid.SelectedItem is ParkingRow row
         ? ParkingNavigation.Destination(row.Longitude,row.Latitude) : null;
-    Uri? SelectedMapDestination => ActiveLayer==MapLayer.Parking && MapGrid.SelectedItem is MapMarker row
+    Uri? SelectedMapDestination => (ActiveLayer==MapLayer.Parking || Comparing) && MapGrid.SelectedItem is MapMarker {Layer:MapLayer.Parking} row
         ? ParkingNavigation.Destination(row.Longitude,row.Latitude) : null;
     void ParkingSelection_Changed(object sender,SelectionChangedEventArgs e) => UpdateNavigation();
     void UpdateNavigation()
     {
-        if(ParkingNavigateButton==null || MapNavigateButton==null)return;
+        if(ParkingNavigateButton==null || MapNavigateButton==null || MapNearbyButton==null)return;
+        MapNearbyButton.Visibility=MapGrid.SelectedItem is MapMarker {Layer:MapLayer.Construction,Located:true}
+            ?Visibility.Visible:Visibility.Collapsed;
         ParkingNavigateButton.IsEnabled=SelectedParkingDestination!=null;
-        MapNavigateButton.Visibility=ActiveLayer==MapLayer.Parking?Visibility.Visible:Visibility.Collapsed;
+        MapNavigateButton.Visibility=(ActiveLayer==MapLayer.Parking || (Comparing && MapGrid.SelectedItem is MapMarker {Layer:MapLayer.Parking}))?Visibility.Visible:Visibility.Collapsed;
         MapNavigateButton.IsEnabled=SelectedMapDestination!=null;
         MapStreetButton.IsEnabled=MapGrid.SelectedItem is MapMarker {Located:true,Approximate:false};
         ParkingNavigateButton.ToolTip=ParkingGrid.SelectedItem is ParkingRow p && SelectedParkingDestination!=null
@@ -30,7 +32,7 @@ public partial class MainWindow
     void MapNavigate_Click(object sender,RoutedEventArgs e) => OpenParkingNavigation(SelectedMapDestination);
     void OpenParkingNavigation(Uri? destination)
     {
-        if(destination==null){StatusText.Text="請先選取有有效座標的臺南停車場。";return;}
+        if(destination==null){StatusText.Text="請先選取有有效座標的停車場。";return;}
         try {
             Process.Start(new ProcessStartInfo(destination.AbsoluteUri){UseShellExecute=true});
             StatusText.Text="已開啟 Google 地圖；請在 Google 地圖確認起點與停車場入口。";

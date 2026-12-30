@@ -26,7 +26,20 @@ public sealed class TaiwanMap : FrameworkElement
     List<MapMarker> rows=new();
     MapLayer layer;
     HashSet<MapLayer> visibleLayers=new();
-    double BottomInset=>layer==MapLayer.Comparison?116:68;
+    const double LegendLineHeight=18;
+    int LegendRows=>ActualWidth>=760?3:6;
+    double BottomInset=>layer==MapLayer.Comparison?49+LegendLineHeight*LegendRows:68;
+    FormattedText? parkingGlyph;
+    double parkingGlyphDpi;
+    readonly Dictionary<string,SolidColorBrush> markerBrushes=new();
+    SolidColorBrush MarkerBrush(string color)
+    {
+        if(!markerBrushes.TryGetValue(color,out var brush)){
+            brush=new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            brush.Freeze();markerBrushes[color]=brush;
+        }
+        return brush;
+    }
     int zoom=7,generation;
     double centerLon=120.2,centerLat=24.1;
     Point down,last;
@@ -89,7 +102,7 @@ public sealed class TaiwanMap : FrameworkElement
     public void SelectStation(string? id){selected=id;InvalidateVisual();}
     internal Point MarkerPosition(MapMarker marker){var offset=MapComparison.Offset(marker,layer==MapLayer.Comparison);return Project(marker.Longitude!.Value,marker.Latitude!.Value)+new Vector(offset.X,offset.Y);}
     internal bool SelectAt(Point position){
-        var close=hits.Where(h=>(h.Point-position).Length<16).OrderBy(h=>(h.Point-position).Length).ToList();
+        var close=hits.Where(h=>(h.Point-position).Length<16).OrderBy(h=>(h.Point-position).Length).ThenBy(h=>h.Row.Id,StringComparer.Ordinal).ToList();
         if(close.Count==0)return false;
         int current=close.FindIndex(h=>h.Row.Id==selected);
         var next=close.Count>1&&current>=0?close[(current+1)%close.Count]:close[0];
@@ -205,13 +218,21 @@ public sealed class TaiwanMap : FrameworkElement
         }
         if(streetsEnabled)foreach(var tile in VisibleTiles())if(images.TryGetValue(tile.Key,out var image))dc.DrawImage(image.Bitmap,new Rect(tile.Left,tile.Top,256,256));
         hits.Clear();
-        foreach(var row in rows.Where(r=>r.Located).OrderBy(r=>r.Id==selected)){
+        double dpi=VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        if(visibleLayers.Contains(MapLayer.Parking) && (parkingGlyph==null || parkingGlyphDpi!=dpi)){
+            parkingGlyphDpi=dpi;
+            parkingGlyph=new FormattedText("P",CultureInfo.InvariantCulture,FlowDirection.LeftToRight,
+                new Typeface("Microsoft JhengHei"),10,Brushes.Black,dpi);
+        }
+        var normalPen=new Pen(Brushes.White,1.3);
+        var selectedPen=new Pen(Brushes.Black,3);
+        foreach(var row in rows.Where(r=>r.Located).OrderBy(r=>r.Id==selected?2:layer==MapLayer.Comparison&&r.Layer==MapLayer.Construction?1:0)){
             var p=MarkerPosition(row);
             if(p.X<0||p.X>ActualWidth||p.Y<48||p.Y>ActualHeight-BottomInset)continue;
             if(layer==MapLayer.Comparison&&row.Layer==MapLayer.Wind)dc.DrawLine(new Pen(Brushes.SlateGray,0.8),Project(row.Longitude!.Value,row.Latitude!.Value),p);
             double radius=row.Id==selected?8:row.Layer==MapLayer.Traffic?4:6;
-            var fill=new SolidColorBrush((Color)ColorConverter.ConvertFromString(row.Color));
-            var outline=new Pen(row.Id==selected?Brushes.Black:Brushes.White,row.Id==selected?3:1.3);
+            var fill=MarkerBrush(row.Color);
+            var outline=row.Id==selected?selectedPen:normalPen;
             if(row.Layer==MapLayer.Wind && WindDisplay.Arrow(row.DirectionDegrees,row.Value) is var arrow && arrow.HasValue){
                 var v=new Vector(arrow.Value.X,arrow.Value.Y);var side=new Vector(-v.Y,v.X);
                 var geometry=new StreamGeometry();
@@ -225,6 +246,19 @@ public sealed class TaiwanMap : FrameworkElement
                 using(var g=geometry.Open()){g.BeginFigure(new Point(p.X,p.Y-11),true,true);g.PolyLineTo(new[]{new Point(p.X+11,p.Y),new Point(p.X,p.Y+11),new Point(p.X-11,p.Y)},true,false);}
                 dc.DrawGeometry(fill,outline,geometry);
                 Text(dc,MapData.N(row.Value),new Point(p.X-(row.Value>=10?6:3),p.Y-6),Brushes.Black,9);
+            } else if(layer==MapLayer.Comparison && row.Layer==MapLayer.Construction){
+                var triangle=new StreamGeometry();
+                using(var g=triangle.Open()){
+                    g.BeginFigure(new Point(p.X,p.Y-radius-2),true,true);
+                    g.LineTo(new Point(p.X+radius+2,p.Y+radius),true,false);
+                    g.LineTo(new Point(p.X-radius-2,p.Y+radius),true,false);
+                }
+                dc.DrawGeometry(fill,outline,triangle);
+            } else if(layer==MapLayer.Comparison && row.Layer==MapLayer.Parking){
+                dc.DrawRoundedRectangle(fill,outline,new Rect(p.X-radius-1,p.Y-radius-1,2*radius+2,2*radius+2),2,2);
+                dc.DrawText(parkingGlyph!,new Point(p.X-3.4,p.Y-7));
+            } else if(layer==MapLayer.Comparison && row.Layer==MapLayer.Traffic){
+                dc.DrawRoundedRectangle(fill,outline,new Rect(p.X-radius-3,p.Y-radius,2*radius+6,2*radius),radius,radius);
             } else dc.DrawEllipse(fill,outline,p,radius,radius);
             hits.Add((p,row));
             if(row.Id==selected && zoom>=(row.Layer==MapLayer.Fire?9:15)){
@@ -241,13 +275,24 @@ public sealed class TaiwanMap : FrameworkElement
         if(layer==MapLayer.Comparison){
             int i=0;
             foreach(var entryLayer in MapComparison.Layers){
-                double y=ActualHeight-109+i++*21;bool enabled=visibleLayers.Contains(entryLayer);
-                string label=entryLayer switch{MapLayer.Air=>"空品 μg/m³",MapLayer.Wind=>"風場 m/s",_=>"消防 筆"};
-                Text(dc,(enabled?"":"未勾選 · ")+label,new Point(12,y),enabled?Brushes.DarkSlateGray:Brushes.Gray,10);
-                double x=118;
-                foreach(var entry in MapData.Legend(entryLayer)){
-                    dc.DrawEllipse(enabled?new SolidColorBrush((Color)ColorConverter.ConvertFromString(entry.Color)):Brushes.LightGray,null,new Point(x+4,y+7),4,4);
-                    Text(dc,entry.Label,new Point(x+13,y),enabled?Brushes.DarkSlateGray:Brushes.Gray,10);x+=75;
+                int column=i/LegendRows;
+                double width=LegendRows==3?ActualWidth/2:ActualWidth;
+                double left=column*width;
+                double y=ActualHeight-BottomInset+4+(i++%LegendRows)*LegendLineHeight;
+                string label=entryLayer switch {
+                    MapLayer.Air=>"● 空品 μg/m³", MapLayer.Wind=>"➜ 風場 m/s", MapLayer.Fire=>"◆ 消防案件",
+                    MapLayer.Construction=>"▲ 道路施工", MapLayer.Traffic=>"▬ 國道均速 km/h", MapLayer.Parking=>"▣ 停車場 P",
+                    _=>MapData.LayerName(entryLayer)
+                };
+                bool enabled=visibleLayers.Contains(entryLayer);
+                Text(dc,label,new Point(left+10,y),enabled?Brushes.DarkSlateGray:Brushes.Gray,10);
+                double x=left+103;
+                if(!enabled){Text(dc,"未勾選",new Point(x,y),Brushes.Gray,10);continue;}
+                var legend=MapData.Legend(entryLayer);
+                double step=Math.Clamp((width-107)/legend.Length,44,76);
+                foreach(var entry in legend){
+                    dc.DrawEllipse(MarkerBrush(entry.Color),null,new Point(x+4,y+7),4,4);
+                    Text(dc,entry.Label,new Point(x+12,y),Brushes.DarkSlateGray,10);x+=step;
                 }
             }
         } else {

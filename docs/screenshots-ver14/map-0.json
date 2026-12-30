@@ -1,0 +1,32 @@
+﻿{
+  "Source": "https://data.gov.tw/dataset/40448",
+  "Mode": "ver1 離線快照（非即時）",
+  "RetrievedAt": "2026-12-31T00:58:53.5863487+08:00",
+  "ExportedAt": "2026-12-31T00:59:01.0627553+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "air:基隆市:基隆",
+      "Group": "基隆市",
+      "Name": "基隆",
+      "Value": 5,
+      "Unit": "μg/m³",
+      "Longitude": 121.760056,
+      "Latitude": 25.129168,
+      "Published": "2026/12/23 08:00:00",
+      "Details": "【空氣品質】\n基隆市 / 基隆\nPM2.5：5 μg/m³\nAQI：29\n空品狀態：良好\n發布：2026/12/23 08:00:00\n來源資料偏舊\n來源模式：ver1 離線快照（非即時）\n取得：2026/12/31 00:58 +08:00\n資料來源：https://data.gov.tw/dataset/40448\n座標：121.760056, 25.129168",
+      "Color": "#57C6BA",
+      "Source": "https://data.gov.tw/dataset/40448",
+      "Mode": "ver1 離線快照（非即時）",
+      "Retrieved": "2026-12-31T00:58:53.5863487+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 0,
+      "County": "",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "空氣品質"
+    }
+  ]
+}

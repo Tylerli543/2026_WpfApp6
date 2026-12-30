@@ -25,6 +25,7 @@ public partial class MainWindow
         var settings=loaded.Settings;
         MapLayerChoice.SelectedIndex=(int)settings.Layer;
         OverlayAir.IsChecked=settings.Air;OverlayWind.IsChecked=settings.Wind;OverlayFire.IsChecked=settings.Fire;
+        OverlayConstruction.IsChecked=settings.Construction;OverlayTraffic.IsChecked=settings.Traffic;OverlayParking.IsChecked=settings.Parking;
         mapRegion=settings.Region;MapFireSmokeOnly.IsChecked=settings.SmokeOnly;
         StreetToggle.IsChecked=settings.Streets;MapView.StreetsEnabled=settings.Streets;
         MapView.RestoreViewport(settings.Viewport);
@@ -39,6 +40,7 @@ public partial class MainWindow
     }
     MapPreferences CurrentMapPreferences()=>new(){Layer=ActiveLayer,Air=OverlayAir.IsChecked==true,
         Wind=OverlayWind.IsChecked==true,Fire=OverlayFire.IsChecked==true,Region=mapRegion,
+        Construction=OverlayConstruction.IsChecked==true,Traffic=OverlayTraffic.IsChecked==true,Parking=OverlayParking.IsChecked==true,
         SmokeOnly=MapFireSmokeOnly.IsChecked==true,Streets=StreetToggle.IsChecked==true,Viewport=MapView.Viewport};
     void QueueMapSave()
     {

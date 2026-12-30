@@ -61,7 +61,7 @@ public partial class MainWindow : Window
             try { await CaptureReport(); }
             catch (Exception ex) {
                 Directory.CreateDirectory("tmp");
-                File.WriteAllText("tmp/capture-ver13-error.txt", ex.ToString());
+                File.WriteAllText("tmp/capture-ver14-error.txt", ex.ToString());
                 Application.Current.Shutdown(1);
                 return;
             }
@@ -304,7 +304,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver13");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver14");
         Directory.CreateDirectory(folder);
         if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
         if(Tabs.Items.Count!=6 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");
@@ -324,6 +324,7 @@ public partial class MainWindow : Window
             ExportService.Write(Path.Combine(exportFolder, "selected-parking.json"), selected, parking.Source, parking.Mode, parking.Retrieved);
         }
         await CaptureVer13(folder);
+        await CaptureMobilityOverlay(folder);
         for (int i = 0; i < 5; i++) {
             Tabs.SelectedIndex = i; UpdateLayout();
             if (i == 3 && ParkingGrid.Items.Count >= 2) { ParkingGrid.SelectedItems.Add(ParkingGrid.Items[0]); ParkingGrid.SelectedItems.Add(ParkingGrid.Items[1]); }

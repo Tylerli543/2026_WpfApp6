@@ -18,7 +18,7 @@ public partial class MainWindow
             window.Tabs.SelectedIndex=4;window.Show();window.UpdateLayout();return window;
         }
         void CopyData(MainWindow window){
-            window.air=air;window.weather=weather;window.traffic=traffic;window.parking=parking;window.fire=fire;
+            window.air=air;window.weather=weather;window.traffic=traffic;window.parking=parking;window.fire=fire;window.construction=construction;
             window.AirStatus.Text=AirStatus.Text;window.WeatherStatus.Text=WeatherStatus.Text;
             window.TrafficStatus.Text=TrafficStatus.Text;window.ParkingStatus.Text=ParkingStatus.Text;window.FireStatus.Text=FireStatus.Text;
             window.PopulateFilters();window.RenderAll();
@@ -29,6 +29,7 @@ public partial class MainWindow
             first.OverlayAir.IsChecked=true;first.OverlayWind.IsChecked=true;first.OverlayFire.IsChecked=false;
             first.MapGroup.SelectedItem="臺南市";first.MapFireSmokeOnly.IsChecked=false;first.StreetToggle.IsChecked=false;
             first.MapView.RestoreViewport(new(120.23,23.03,10));
+            first.OverlayTraffic.IsChecked=true;first.OverlayConstruction.IsChecked=true;first.OverlayParking.IsChecked=true;
             expected=first.CurrentMapPreferences();
             await Task.Delay(650);
             if(new MapPreferenceStore(path).Load().Settings!=expected)throw new InvalidOperationException("地圖變更未自動儲存");
@@ -51,6 +52,7 @@ public partial class MainWindow
             if(second.MapDetail.Text!=marker.Details)throw new InvalidOperationException("還原後無法顯示詳細資料");
             if(second.MapView.Viewport!=expected.Viewport)throw new InvalidOperationException("點選可見標記不應改變還原視角");
             second.SaveScreenshot(Path.Combine(folder,"map-settings-restored.png"));
+            second.OverlayTraffic.IsChecked=second.OverlayConstruction.IsChecked=second.OverlayParking.IsChecked=false;
             second.OverlayAir.IsChecked=false;second.OverlayWind.IsChecked=false;second.OverlayFire.IsChecked=false;
             expected=second.CurrentMapPreferences();
         }finally{second.Close();}

@@ -15,6 +15,9 @@ public sealed record MapPreferences
     public bool Air {get;init;}=true;
     public bool Wind {get;init;}=true;
     public bool Fire {get;init;}=true;
+    public bool Construction {get;init;}
+    public bool Traffic {get;init;}
+    public bool Parking {get;init;}
     public string Region {get;init;}="全部";
     public bool SmokeOnly {get;init;}=true;
     public bool Streets {get;init;}=true;

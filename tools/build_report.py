@@ -22,8 +22,8 @@ pdfmetrics.registerFont(TTFont("JhengHeiBold", "C:/Windows/Fonts/msjhbd.ttc"))
 W, H = A4
 INK, TEAL, MUTED = "#13384B", "#168F80", "#587084"
 style = ParagraphStyle("body", fontName="JhengHei", fontSize=10.5, leading=18, textColor=HexColor(INK), wordWrap="CJK")
-c = canvas.Canvas(str(DOCS / "CityLens-ver13-report.pdf"), pagesize=A4)
-c.setTitle("CityLens 城市觀測站 ver13 - 期末專題報告")
+c = canvas.Canvas(str(DOCS / "CityLens-ver14-report.pdf"), pagesize=A4)
+c.setTitle("CityLens 城市觀測站 ver14 - 期末專題報告")
 c.setAuthor("Tylerli543")
 page = 0
 
@@ -34,7 +34,7 @@ def base(title, eyebrow="CITYLENS / WPF FINAL PROJECT"):
     c.setFillColor(HexColor("#8BD9CB")); c.setFont("JhengHei", 9); c.drawString(42,H-34,eyebrow)
     c.setFillColor(white); c.setFont("JhengHeiBold", 22); c.drawString(42,H-74,title)
     c.setFillColor(HexColor(MUTED)); c.setFont("JhengHei",8)
-    c.drawString(42,25,"2026_WpfApp6 / ver13 · 政府開放資料應用")
+    c.drawString(42,25,"2026_WpfApp6 / ver14 · 政府開放資料應用")
     c.drawRightString(W-42,25,str(page))
     return H-142
 
@@ -51,18 +51,18 @@ def section(title, text, y):
 def end(): c.showPage()
 
 
-CAPTURES=DOCS/"screenshots-ver13"
+CAPTURES=DOCS/"screenshots-ver14"
 coverage=json.loads((CAPTURES/"national-coverage.json").read_text(encoding="utf-8-sig"))
 parking=[r for r in coverage["Parking"] if r["Status"].startswith("取得成功")]
 fire=[r for r in coverage["Fire"] if r["Status"].startswith("取得成功")]
 unavailable=[r["County"] for r in coverage["Fire"] if not r["Status"].startswith(("取得成功","尚未介接"))]
 day=next(r["Retrieved"][:10] for r in parking)
-y=base("全臺環境與交通","CITYLENS   /   VER 13   /   期末專題")
+y=base("全臺環境與交通","CITYLENS   /   VER 14   /   期末專題")
 y=para("把空品、天氣與出行資訊放進同一張臺灣地圖",y,17)
 y=section("使用情境","出門前先查看所在地的 PM2.5 與未來溫濕度，再查看國道、施工通報與目的地停車場。遇到空品變化時，可以疊上風場與消防公開案件，對照同一地區各來源的資料時間。",y)
-y=section("本版改動","全臺道路施工通報與縣市分布、22 縣市路外停車來源、15 縣市消防公開來源，以及跟隨 Windows 的深淺色外觀。選取列存檔、地圖點選詳情、停車導航、圖層與視角記憶均可從正常介面使用。",y)
+y=section("本版改動","新增施工、國道車流與停車場勾選，可與空品、風場、消防共六層同時顯示。點施工通報可直接查看周邊，點停車場可開啟 Google 地圖導航。每層保留自己的資料時間、來源與單位。",y)
 y=section("作業實作","以 AQI 範例 6 為起點，使用 C#、.NET 8 WPF 與 OxyPlot.Wpf。資料來自政府開放資料及各縣市消防機關。第三方元件也用於座標轉換與 HTML 解析。",y)
-y=section("交付","GitHub：Tylerli543 / 2026_WpfApp6 / ver13\n專題報告含操作說明、資料範圍及實際畫面，完整應用程式、測試與建置工具另附程式碼 PDF。\n本次實機截圖日期："+day,y)
+y=section("交付","GitHub：Tylerli543 / 2026_WpfApp6 / ver14\n專題報告含操作說明、資料範圍及實際畫面，完整應用程式、測試與建置工具另附程式碼 PDF。\n本次實機截圖日期："+day,y)
 end()
 
 def screenshot(title,image,caption,sections):
@@ -99,7 +99,7 @@ screenshot("04 / 消防公開案件","map-5.png",
      ("空品對照","可從全部案類切換至火災、燃燒或冒煙案件。縣市和行政區共同分組，避免不同縣市的同名行政區混在一起。只輸出行政區，沒有個別案件門牌。")])
 
 screenshot("05 / 同時對照空品、風場與消防","map-overlay.png",
-    "三個勾選框可各自開關。範例空品與風場採歷史快照，消防為截圖時取得的官方公開資料。",
+    "圖中勾選空品、風場與消防，其他三層可獨立開關。範例空品與風場採歷史快照，消防為截圖時取得的官方公開資料。",
     [("閱讀地圖","圓點為 PM2.5、風場箭頭指向風吹去方向、消防菱形顯示該區案件筆數。各圖層的數值有自己的單位和資料時間。"),
      ("記住視角","地區、圖層、模式、道路底圖、案類條件、縮放與中心會存於本機。即使來源暫時沒有資料，還原的地區與視角仍會保留。")])
 
@@ -111,7 +111,7 @@ screenshot("06 / 空品與風場指標","air-context.png",
 screenshot("07 / 縣市天氣與國道車流","2.png",
     "溫度與相對濕度採雙軸顯示，表格列出時段與降雨機率。這張截圖使用合成預報測試資料。",
     [("天氣資料","氣象署 F-D0047-091 回傳各縣市預報。選擇地區與有效時段，可在天氣圖層查看預報代表點、溫濕度與描述。"),
-     ("國道車流","車流頁串接高速公路局交通偵測器與即時流量，以 VD 編號連接位置。可按國道與里程篩選，顯示輛／分及有效車道均速。此次實際連線取得國道資料。")])
+     ("國道車流","車流頁串接高速公路局交通偵測器與即時流量，以 VD 編號連接位置。可按國道與里程篩選，顯示輛／分及有效車道均速。來源也收錄部分快速公路偵測器，請依詳情的道路名稱辨識路段。")])
 
 screenshot("08 / 深色外觀與版面","construction-dark.png",
     "同一組施工資料在深色外觀下呈現。介面同步調整卡片、文字、表格、圖表與地圖色彩。",
@@ -123,25 +123,37 @@ screenshot("09 / 資料來源與匯出","national-sources.png",
     [("金鑰與快取","環境部、氣象署與 TDX 可個別測試授權。勾選記住後加密儲存於目前 Windows 帳戶，也可清除。逐縣市保留來源與取得時間，更新失敗時標記舊資料。"),
      ("交付選取資料","用 Ctrl／Shift 複選資料表中的列再匯出 CSV 或 JSON。混合圖層逐列攜帶自己的來源與時間；未選資料會提示先選取。")])
 
-y=base("10 / 驗證與重現")
+screenshot("10 / 一鍵查看施工周邊","nearby-construction.png",
+    "選一個有座標的施工通報，按「查看施工周邊」。地圖移到工區，自動開啟施工、國道車流及全臺停車場。",
+    [("辨識標記","三角形為施工，短條為國道偵測器，帶 P 的方塊為停車場。下方圖例依已勾選圖層列出色階。"),
+     ("篩選與縮放","查看周邊會清除搜尋及縣市篩選，跨縣市也能看到周圍標記。可滾輪縮放或點列表選取重疊位置。資料涵蓋受各來源限制。")])
+screenshot("11 / 讀取鄰近國道車流","nearby-traffic.png",
+    "同一視角切換至準備查詢的偵測器，可從詳情辨識國道、行車方向、里程、流量與速度。",
+    [("數值單位","列表顯示流量（輛／分），標記色階依車道均速（km/h）。每個偵測器保留原始發布時間，資料不足時呈現未知。"),
+     ("地區對照","單一車流圖層沿用國道路線分類；在疊圖中以偵測器座標與縣市界線推估縣市，讓三種來源能用相同縣市篩選。")])
+screenshot("12 / 在疊圖中選取停車場","nearby-parking.png",
+    "點選帶 P 的停車場方塊，右側顯示停車詳情與「Google 地圖導航」。施工及車流標記繼續顯示。",
+    [("導航目的地","按下按鈕，以停車場經緯度建立 Google 地圖開車路線。點其他圖層或關閉停車後，再次選取有座標的停車場即可導航。"),
+     ("保存與匯出","六個勾選、縣市和視角會在下次啟動時還原。可複選不同圖層的列表列，將施工通報、車流及停車資料一起匯出。")])
+y=base("13 / 驗證與重現")
 y=section("建置與啟動","Windows + .NET 8 SDK，執行 dotnet run --project 2026_WpfApp6.csproj。發佈包適用於已安裝 .NET 8 Desktop Runtime 的 Windows。",y)
-y=section("自動檢查","本次本機 214 項檢查通過，涵蓋選取匯出、API 狀態、地圖設定保存、22 縣市、TWD97 座標、縣市界線、TDX 欄位及跨頁、同名行政區和缺值。部分檢查依本機是否有既有官方樣本執行。",y)
+y=section("自動檢查","本次本機 285 項檢查通過，涵蓋六層共 64 種勾選、縣市篩選、舊版設定還原、選取匯出、API 狀態、地圖設定保存、22 縣市、TWD97 座標、縣市界線、TDX 欄位及跨頁、同名行政區和缺值。部分檢查依本機是否有既有官方樣本執行。",y)
 y=section("實機檢查","使用 --capture-report 啟動實際 WPF 視窗。測試施工地圖點選詳情、停車篩選與導航目的地、深淺色、44 列來源狀態、地圖設定還原、選取匯出及輸出 DPI。自動化驗證導航網址，未向 Google 發送導航要求。",y)
 y=section("本次連線","成功讀取警廣、國道、新北與臺南停車；消防來源失敗縣市："+("、".join(unavailable) or "無")+"。齒輪可查看各地失敗原因。"+ " 空品歷史資料與合成天氣均在畫面標示；本次沒有以有效 TDX 金鑰完成線上授權，多縣市停車的授權與分頁採模擬回應測試。",y)
-y=section("程式與資料出處","GitHub：github.com/Tylerli543/2026_WpfApp6/tree/ver13\n政府資料集（data.gov.tw/dataset/）：40448、37661、37662、161174、122955、102772、15221、7441。氣象署 F-D0047-091。各消防機關原始網址見來源表與 NationalFireService.cs。",y)
+y=section("程式與資料出處","GitHub：github.com/Tylerli543/2026_WpfApp6/tree/ver14\n政府資料集（data.gov.tw/dataset/）：40448、37661、37662、161174、122955、102772、15221、7441。氣象署 F-D0047-091。各消防機關原始網址見來源表與 NationalFireService.cs。",y)
 end()
 c.save()
 
 files=sorted({str(p.relative_to(ROOT)).replace(chr(92),"/") for pattern in
     ("*.cs","*.xaml","*.csproj","*.slnx","*.manifest","Properties/*.cs","Models/*.cs","Services/*.cs","tests/*.cs","tests/*.csproj","tools/*.py",".github/workflows/build.yml")
     for p in ROOT.glob(pattern)})
-s=canvas.Canvas(str(DOCS/"CityLens-ver13-source.pdf"),pagesize=A4)
-s.setTitle("CityLens ver13 - 完整程式碼附錄"); s.setAuthor("Tylerli543")
+s=canvas.Canvas(str(DOCS/"CityLens-ver14-source.pdf"),pagesize=A4)
+s.setTitle("CityLens ver14 - 完整程式碼附錄"); s.setAuthor("Tylerli543")
 page_num=0
 def source_page(name):
     global page_num
     page_num+=1
-    s.setFillColor(HexColor(INK));s.setFont("JhengHeiBold",12);s.drawString(36,H-35,"CityLens ver13 / 完整程式碼")
+    s.setFillColor(HexColor(INK));s.setFont("JhengHeiBold",12);s.drawString(36,H-35,"CityLens ver14 / 完整程式碼")
     s.setFont("JhengHei",9);s.drawString(36,H-53,name)
     s.setFillColor(HexColor(MUTED));s.setFont("JhengHei",8);s.drawRightString(W-36,22,str(page_num))
     s.setFillColor(HexColor(INK));s.setFont("JhengHei",7.1)

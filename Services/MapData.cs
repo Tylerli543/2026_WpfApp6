@@ -20,9 +20,9 @@ public static partial class MapData
     public static string N(double? value) => value?.ToString("0.#",CultureInfo.InvariantCulture) ?? "未知";
     static string Coordinate(double? value) => value?.ToString("0.000000",CultureInfo.InvariantCulture) ?? "未知";
     static string Text(string value) => string.IsNullOrWhiteSpace(value) ? "來源未提供" : value;
-    public static string LayerName(MapLayer layer)=>layer switch{MapLayer.Air=>"空氣品質",MapLayer.Weather=>"天氣預報",MapLayer.Traffic=>"國道車流",MapLayer.Parking=>"全臺停車場",MapLayer.Wind=>"風向風速",MapLayer.Fire=>"各地消防",MapLayer.Construction=>"道路施工",_=>"空品因素疊圖"};
+    public static string LayerName(MapLayer layer)=>layer switch{MapLayer.Air=>"空氣品質",MapLayer.Weather=>"天氣預報",MapLayer.Traffic=>"國道車流",MapLayer.Parking=>"全臺停車場",MapLayer.Wind=>"風向風速",MapLayer.Fire=>"各地消防",MapLayer.Construction=>"道路施工",_=>"多圖層對照"};
     public static string Title(MapLayer layer) => layer switch {
-        MapLayer.Construction => "全臺道路施工 · 警廣通報", MapLayer.Comparison => "空品因素疊圖 · 圓點空品／箭頭風場／菱形消防",
+        MapLayer.Construction => "全臺道路施工 · 警廣通報", MapLayer.Comparison => "多圖層對照 · 環境與交通",
         MapLayer.Weather => "縣市天氣預報 · 平均溫度 °C", MapLayer.Traffic => "國道車流 · 色彩依車道均速 km/h",
         MapLayer.Parking => "全臺停車場 · 一般小型車剩餘格位",
         MapLayer.Wind => "測站風場 · m/s · 箭頭指向風吹去方向",
@@ -61,11 +61,11 @@ public static partial class MapData
         $"weather:{r.County}:{r.Start:O}",r.County,r.County,r.Temperature,"°C",r.Longitude,r.Latitude,$"{r.Start:MM/dd HH:mm}–{r.End:MM/dd HH:mm}",
         $"{r.County} · 縣市代表點預報\n有效期間：{r.Start:yyyy/MM/dd HH:mm}–{r.End:MM/dd HH:mm} (+08:00)\n平均溫度：{N(r.Temperature)} °C\n平均濕度：{N(r.Humidity)} %\n降雨機率：{N(r.Rain)} %\n{Text(r.Description)}\n{(r.End<DateTimeOffset.Now?"此預報已過期":"預報資料，非當下觀測")}",
         MapLayer.Weather,r.Temperature)).ToList() ?? new();
-    public static List<MapMarker> Traffic(Snapshot<TrafficRow>? s) => s?.Rows.Select(r=>Marker(s,
+    public static List<MapMarker> Traffic(Snapshot<TrafficRow>? s, CountyBoundaries? boundaries=null) => s?.Rows.Select(r=>Marker(s,
         "traffic:"+r.Id,r.Road,$"{r.Road} {r.Direction} {r.Mile}",r.Volume,"輛/分",r.Longitude,r.Latitude,r.Published,
         $"{r.Road} / {r.Direction} / {r.Mile}\n偵測器：{r.Id}\n車流：{N(r.Volume)} 輛/分\n車道均速：{N(r.Speed)} km/h\n狀態：{r.Status}\n資料時間：{r.Published}\n{DataTime.Freshness(r.Published,TimeSpan.FromMinutes(10))}",
-        MapLayer.Traffic,r.Speed)).ToList() ?? new();
-    public static List<MapMarker> Construction(Snapshot<ConstructionRow>? s)=>s?.Rows.Select(r=>Marker(s,"work:"+r.Id,r.County,string.IsNullOrWhiteSpace(r.Road)?r.Area+" 施工":r.Road,1,"筆",r.Longitude,r.Latitude,r.Published,$"{r.County}（{r.CountyBasis}）\n{r.Area} {r.Road} {r.Direction}\n{r.Description}\n發生：{r.Occurred}\n更新：{r.Published}\n通報：{r.Reporter}",MapLayer.Construction,1)).ToList()??new();
+        MapLayer.Traffic,r.Speed) with {County=boundaries?.Find(r.Longitude,r.Latitude)??"縣市未提供"}).ToList() ?? new();
+    public static List<MapMarker> Construction(Snapshot<ConstructionRow>? s)=>s?.Rows.Select(r=>Marker(s,"work:"+r.Id,r.County,string.IsNullOrWhiteSpace(r.Road)?r.Area+" 施工":r.Road,1,"筆",r.Longitude,r.Latitude,r.Published,$"{r.County}（{r.CountyBasis}）\n{r.Area} {r.Road} {r.Direction}\n{r.Description}\n發生：{r.Occurred}\n更新：{r.Published}\n通報：{r.Reporter}",MapLayer.Construction,1) with {County=r.County}).ToList()??new();
     public static List<MapMarker> Parking(Snapshot<ParkingRow>? s) => s?.Rows.Select(r=>Marker(s with{Source=string.IsNullOrEmpty(r.Source)?s.Source:r.Source,Mode=string.IsNullOrEmpty(r.Mode)?s.Mode:r.Mode,Retrieved=r.Retrieved??s.Retrieved},
         "parking:"+r.Id,r.District,r.Name,r.Available,"格",r.Longitude,r.Latitude,r.Published,
         $"{r.County} {r.Name} / {r.District}\n代碼：{r.Id}\n剩餘一般小型車位：{N(r.Available)} 格\n一般小型車總格位：{N(r.Capacity)} 格\n地址：{Text(r.Address)}\n收費：{Text(r.Fee)}\n營業時間：{Text(r.Hours)}\n資料時間：{r.Published}\n{r.Freshness}\n{r.AvailabilityNote}",
