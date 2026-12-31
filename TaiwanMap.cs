@@ -129,6 +129,16 @@ public sealed class TaiwanMap : FrameworkElement
         SetCenter((old.X+anchor.X-ScreenCenter.X)*factor-anchor.X+ScreenCenter.X,(old.Y+anchor.Y-ScreenCenter.Y)*factor-anchor.Y+ScreenCenter.Y);
         ViewChanged();
     }
+    MapMarker? rangeSite;
+    int rangeKm;
+    public void SetNearby(MapMarker? site,int km){rangeSite=site;rangeKm=km;}
+    double RangePixels(MapMarker site,int km,int z)=>km/(2*Math.PI*ConstructionNearby.EarthRadiusKm*Math.Cos(site.Latitude!.Value*Math.PI/180))*256*Math.Pow(2,z);
+    public void FrameNearby(MapMarker site,int km){
+        UpdateLayout();
+        double half=Math.Max(50,Math.Min(ActualWidth-40,ActualHeight-BottomInset-66)/2);
+        int z=Math.Clamp((int)Math.Floor(Math.Log2(half/RangePixels(site,km,0))),5,19);
+        RestoreViewport(new(site.Longitude!.Value,site.Latitude!.Value,z));
+    }
     public void FitRows(){
         var pts=rows.Where(r=>r.Located).Select(r=>WebMercator.Project(r.Longitude!.Value,r.Latitude!.Value,0)).ToList();
         if(pts.Count==0){Reset();return;}
@@ -217,6 +227,11 @@ public sealed class TaiwanMap : FrameworkElement
             dc.DrawGeometry(new SolidColorBrush(DarkTheme?Color.FromRgb(43,66,67):Color.FromRgb(248,250,241)),new Pen(Brushes.SlateGray,0.7),geometry);
         }
         if(streetsEnabled)foreach(var tile in VisibleTiles())if(images.TryGetValue(tile.Key,out var image))dc.DrawImage(image.Bitmap,new Rect(tile.Left,tile.Top,256,256));
+        if(rangeSite is {Located:true} center){
+            var point=Project(center.Longitude!.Value,center.Latitude!.Value);
+            var radius=RangePixels(center,rangeKm,zoom);
+            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(28,20,180,169)),new Pen(DarkTheme?Brushes.Turquoise:Brushes.Teal,2){DashStyle=DashStyles.Dash},point,radius,radius);
+        }
         hits.Clear();
         double dpi=VisualTreeHelper.GetDpi(this).PixelsPerDip;
         if(visibleLayers.Contains(MapLayer.Parking) && (parkingGlyph==null || parkingGlyphDpi!=dpi)){
@@ -281,7 +296,7 @@ public sealed class TaiwanMap : FrameworkElement
                 double y=ActualHeight-BottomInset+4+(i++%LegendRows)*LegendLineHeight;
                 string label=entryLayer switch {
                     MapLayer.Air=>"● 空品 μg/m³", MapLayer.Wind=>"➜ 風場 m/s", MapLayer.Fire=>"◆ 消防案件",
-                    MapLayer.Construction=>"▲ 道路施工", MapLayer.Traffic=>"▬ 國道均速 km/h", MapLayer.Parking=>"▣ 停車場 P",
+                    MapLayer.Construction=>"▲ 道路施工", MapLayer.Traffic=>"▬ 道路均速 km/h", MapLayer.Parking=>"▣ 停車場 P",
                     _=>MapData.LayerName(entryLayer)
                 };
                 bool enabled=visibleLayers.Contains(entryLayer);

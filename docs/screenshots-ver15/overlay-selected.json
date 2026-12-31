@@ -1,0 +1,102 @@
+﻿{
+  "Mode": "地圖選取列（來源與時間逐列保留）",
+  "ExportedAt": "2026-12-31T12:54:45.7929723+08:00",
+  "Count": 3,
+  "Sources": [
+    {
+      "LayerName": "空氣品質",
+      "Source": "https://data.gov.tw/dataset/40448",
+      "Mode": "ver1 離線快照（非即時）",
+      "Retrieved": "2026-12-31T12:54:30.7865664+08:00"
+    },
+    {
+      "LayerName": "風向風速",
+      "Source": "https://data.gov.tw/dataset/40448",
+      "Mode": "ver1 離線快照（非即時）",
+      "Retrieved": "2026-12-31T12:54:30.7865664+08:00"
+    },
+    {
+      "LayerName": "各地消防",
+      "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+      "Mode": "官方公開案件",
+      "Retrieved": "2026-12-31T12:54:06.8046392+08:00"
+    }
+  ],
+  "Rows": [
+    {
+      "Id": "air:臺南市:新營",
+      "Group": "臺南市",
+      "Name": "新營",
+      "Value": 23,
+      "Unit": "μg/m³",
+      "Longitude": 120.31725,
+      "Latitude": 23.305634,
+      "Published": "2026/12/23 08:00:00",
+      "Details": "【空氣品質】\n臺南市 / 新營\nPM2.5：23 μg/m³\nAQI：62\n空品狀態：普通\n發布：2026/12/23 08:00:00\n來源資料偏舊\n來源模式：ver1 離線快照（非即時）\n取得：2026/12/31 12:54 +08:00\n資料來源：https://data.gov.tw/dataset/40448\n座標：120.317250, 23.305634",
+      "Color": "#168F80",
+      "Source": "https://data.gov.tw/dataset/40448",
+      "Mode": "ver1 離線快照（非即時）",
+      "Retrieved": "2026-12-31T12:54:30.7865664+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 0,
+      "County": "",
+      "DistanceKm": null,
+      "ConstructionId": null,
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "空氣品質"
+    },
+    {
+      "Id": "wind:臺南市:新營",
+      "Group": "臺南市",
+      "Name": "新營",
+      "Value": 2,
+      "Unit": "m/s",
+      "Longitude": 120.31725,
+      "Latitude": 23.305634,
+      "Published": "2026/12/23 08:00:00",
+      "Details": "【風向風速】\n臺南市 / 新營\n風速：2 m/s\n風向：北北東風（來向 24°）\nPM2.5：23 μg/m³\nAQI：62\n發布：2026/12/23 08:00:00\n來源資料偏舊\n箭頭指向風吹去方向，風向角度表示來向。缺風速／風向時只顯示圓點。測站風場不是季風判定或污染傳播預測。\n來源模式：ver1 離線快照（非即時）\n取得：2026/12/31 12:54 +08:00\n資料來源：https://data.gov.tw/dataset/40448\n座標：120.317250, 23.305634",
+      "Color": "#437CA7",
+      "Source": "https://data.gov.tw/dataset/40448",
+      "Mode": "ver1 離線快照（非即時）",
+      "Retrieved": "2026-12-31T12:54:30.7865664+08:00",
+      "DirectionDegrees": 24,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 4,
+      "County": "",
+      "DistanceKm": null,
+      "ConstructionId": null,
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "風向風速"
+    },
+    {
+      "Id": "fire:臺南市中西區",
+      "Group": "中西區",
+      "Name": "臺南市中西區 · 行政區彙整",
+      "Value": 1,
+      "Unit": "筆",
+      "Longitude": 120.1990933262211,
+      "Latitude": 22.99439376150005,
+      "Published": "2026-12-25T16:30:48.0000000+08:00",
+      "Details": "【各地消防】\n臺南市 / 中西區 · 1 筆公開案件\n行政區代表點（非事故現場）· 火災／燃燒／冒煙\n\n案件 臺南市:163048 · 火災\n受理：2026-12-25T16:30:48.0000000+08:00 (+08:00)\n執行：已返隊\n\n定位：行政區內代表點，非事故現場；不是區公所或消防分隊位置。\n受理時間非更新時間，已返隊及舊案不等於仍在燃燒。公開頁非完整出勤統計；筆數非災情等級或污染貢獻。\n代表點來源：https://data.gov.tw/dataset/7441（TOWN_MOI_1140318 區界內取點）\n來源模式：官方公開案件\n取得：2026/12/31 12:54 +08:00\n資料來源：https://119dts.tncfd.gov.tw/DTS/caselist/html\n座標：120.199093, 22.994394",
+      "Color": "#E5A83E",
+      "Source": "https://119dts.tncfd.gov.tw/DTS/caselist/html",
+      "Mode": "官方公開案件",
+      "Retrieved": "2026-12-31T12:54:06.8046392+08:00",
+      "DirectionDegrees": null,
+      "Approximate": true,
+      "LocationSource": "https://data.gov.tw/dataset/7441",
+      "Layer": 5,
+      "County": "臺南市",
+      "DistanceKm": null,
+      "ConstructionId": null,
+      "Located": true,
+      "LocationStatus": "行政區代表點（非現場）",
+      "LayerName": "各地消防"
+    }
+  ]
+}

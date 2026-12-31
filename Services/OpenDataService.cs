@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -40,19 +41,31 @@ public sealed class OpenDataService : IDisposable
     }
     public async Task<Snapshot<TrafficRow>> Traffic(CancellationToken ct)
     {
-        var live = http.GetStringAsync("https://tisvcloud.freeway.gov.tw/history/motc20/VDLive.xml", ct);
-        var info = http.GetStringAsync("https://tisvcloud.freeway.gov.tw/history/motc20/VD.xml", ct);
-        await Task.WhenAll(live, info);
-        return await Save("traffic", DataParser.Traffic(await live, await info), TrafficSource, ct);
+        async Task<(List<TrafficRow> Rows,string Status)> Read(string name,string liveUrl,string infoUrl,Func<string,string,List<TrafficRow>> parse){
+            try{
+                var live=http.GetStringAsync(liveUrl,ct);var info=http.GetStringAsync(infoUrl,ct);
+                await Task.WhenAll(live,info);
+                var rows=parse(await live,await info);
+                return (rows,$"{name} {rows.Count} 筆");
+            }catch(Exception ex) when(ex is HttpRequestException or OperationCanceledException or IOException or InvalidDataException or System.Xml.XmlException){
+                ct.ThrowIfCancellationRequested();return(new(),name+" "+NetworkMessage.For(ex));
+            }
+        }
+        var reports=await Task.WhenAll(Read("高公局","https://tisvcloud.freeway.gov.tw/history/motc20/VDLive.xml",
+            "https://tisvcloud.freeway.gov.tw/history/motc20/VD.xml",(live,info)=>DataParser.Traffic(live,info).Select(r=>r with{Source=TrafficSource}).ToList()),
+            Read("桃園市",MunicipalTraffic.LiveUrl,MunicipalTraffic.MetadataUrl,MunicipalTraffic.Parse));
+        var rows=reports.SelectMany(r=>r.Rows).ToList();string mode=string.Join("；",reports.Select(r=>r.Status));
+        if(rows.Count==0)throw new InvalidDataException(mode);
+        return await Save("traffic",rows,"高公局與桃園市；逐列保留來源",ct,mode);
     }
     public async Task<Snapshot<ParkingRow>> Parking(CancellationToken ct)
     {
         var text = await http.GetStringAsync("https://soa.tainan.gov.tw/Api/Service/Get/91073f40-d251-42cc-9f4c-88e8937c9911", ct);
         return await Save("parking", DataParser.Parking(text), ParkingSource, ct);
     }
-    static async Task<Snapshot<T>> Save<T>(string name, List<T> rows, string source, CancellationToken ct)
+    static async Task<Snapshot<T>> Save<T>(string name, List<T> rows, string source, CancellationToken ct,string mode="線上取得")
     {
-        var snapshot = new Snapshot<T>(rows, "線上取得", DateTimeOffset.Now, source);
+        var snapshot = new Snapshot<T>(rows, mode, DateTimeOffset.Now, source);
         try
         {
             Directory.CreateDirectory(LocalFolder);

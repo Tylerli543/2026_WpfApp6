@@ -17,7 +17,7 @@ public partial class MainWindow
     void UpdateNavigation()
     {
         if(ParkingNavigateButton==null || MapNavigateButton==null || MapNearbyButton==null)return;
-        MapNearbyButton.Visibility=MapGrid.SelectedItem is MapMarker {Layer:MapLayer.Construction,Located:true}
+        MapNearbyButton.Visibility=nearbySite==null && MapGrid.SelectedItem is MapMarker {Layer:MapLayer.Construction,Located:true}
             ?Visibility.Visible:Visibility.Collapsed;
         ParkingNavigateButton.IsEnabled=SelectedParkingDestination!=null;
         MapNavigateButton.Visibility=(ActiveLayer==MapLayer.Parking || (Comparing && MapGrid.SelectedItem is MapMarker {Layer:MapLayer.Parking}))?Visibility.Visible:Visibility.Collapsed;

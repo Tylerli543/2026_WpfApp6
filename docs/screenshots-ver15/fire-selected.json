@@ -1,0 +1,21 @@
+﻿{
+  "Source": "各縣市消防局公開案件；詳見各列來源",
+  "Mode": "多縣市公開資料；來源狀態逐列保留",
+  "RetrievedAt": "2026-12-31T12:54:26.8346153+08:00",
+  "ExportedAt": "2026-12-31T12:54:54.6247922+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "基隆市:1",
+      "Accepted": "2026-12-31T12:45:19.0000000+08:00",
+      "Category": "緊急救護",
+      "District": "仁愛區",
+      "Status": "已出動",
+      "County": "基隆市",
+      "Source": "https://klc-dt.klfd.klcg.gov.tw/DTS/caselist/html",
+      "Mode": "官方公開案件",
+      "Retrieved": "2026-12-31T12:54:05.6062845+08:00",
+      "SmokeRelated": false
+    }
+  ]
+}

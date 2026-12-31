@@ -19,7 +19,7 @@ public partial class MainWindow
     string NationalFolder=>CaptureMode?Path.Combine(Directory.GetCurrentDirectory(),"tmp","national-capture"):Path.Combine(OpenDataService.LocalFolder,"national");
     void InitializeNational()
     {
-        nationalHttp.DefaultRequestHeaders.UserAgent.ParseAdd("CityLens/14.0");
+        nationalHttp.DefaultRequestHeaders.UserAgent.ParseAdd("CityLens/15.0");
         nationalParking=new(nationalHttp,NationalFolder);nationalFire=new(nationalHttp,NationalFolder,districtLocations);
         ParkingCounty.ItemsSource=new[]{"全臺"}.Concat(CityCatalog.All.Select(c=>c.Name));ParkingCounty.SelectedIndex=0;
         ConstructionCounty.ItemsSource=new[]{"全臺","縣市未提供"}.Concat(CityCatalog.All.Select(c=>c.Name));ConstructionCounty.SelectedIndex=0;

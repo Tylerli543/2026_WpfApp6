@@ -51,5 +51,5 @@ using System.Runtime.Versioning;
 //      組建編號
 //      修訂
 //
-[assembly: AssemblyVersion("14.0.0.0")]
-[assembly: AssemblyFileVersion("14.0.0.0")]
+[assembly: AssemblyVersion("15.0.0.0")]
+[assembly: AssemblyFileVersion("15.0.0.0")]

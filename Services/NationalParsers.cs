@@ -62,7 +62,7 @@ public static class NationalParsers
             var position=Field(r,"CarParkPosition");
             string state=Text(a,"ServiceStatus");
             return new ParkingRow(city.Code+":"+id,Text(r,"TownName"),Text(Field(r,"CarParkName"),"Zh_tw"),sum("NumberOfSpaces"),
-                state=="1"?sum("AvailableSpaces"):null,Text(r,"Address"),Text(r,"FareDescription"),"來源未提供，請確認現場",Text(a,"DataCollectTime"),
+                state=="1"?sum("AvailableSpaces"):null,Text(r,"Address"),Text(r,"FareDescription"),"",Text(a,"DataCollectTime"),
                 Number(Text(position,"PositionLon"),117.5,123),Number(Text(position,"PositionLat"),21,27),city.Name,
                 "https://data.gov.tw/dataset/161174","TDX 線上取得",now,
                 note+(spaces.Count==0?"；未提供自小客車分類剩餘位":"")+(state!="1"?"；營業狀態非營業中或未知":""));

@@ -37,18 +37,18 @@ public partial class MainWindow
     {
         darkTheme=ThemeChoice.SelectedIndex==2||(ThemeChoice.SelectedIndex==0&&WindowsDark());
         Brush BrushFor(string light,string dark)=>new SolidColorBrush((Color)ColorConverter.ConvertFromString(darkTheme?dark:light));
-        Resources["CanvasBrush"]=BrushFor("#EDF3F5","#0C1924");
-        Resources["SurfaceBrush"]=BrushFor("#FFFFFF","#182735");
-        Resources["InkBrush"]=BrushFor("#142D3B","#E1ECF0");
-        Resources["MutedBrush"]=BrushFor("#496473","#B1C4CE");
-        Resources["TintBrush"]=BrushFor("#DDEFEA","#20413F");
-        Resources["AccentBrush"]=BrushFor("#096252","#98E5CD");
-        Resources["EdgeBrush"]=BrushFor("#C9D9DE","#354D5B");
-        Resources["AltBrush"]=BrushFor("#F5F9FA","#1D3040");
-        Resources["HoverBrush"]=BrushFor("#C6E8DB","#315D59");
+        Resources["CanvasBrush"]=BrushFor("#F3EBD8","#141421");
+        Resources["SurfaceBrush"]=BrushFor("#FFFAEB","#242438");
+        Resources["InkBrush"]=BrushFor("#292037","#FFF2CF");
+        Resources["MutedBrush"]=BrushFor("#665469","#CABBD0");
+        Resources["TintBrush"]=BrushFor("#DCEBE2","#243E44");
+        Resources["AccentBrush"]=BrushFor("#105D61","#8BE7D5");
+        Resources["EdgeBrush"]=BrushFor("#AD9B90","#59516C");
+        Resources["AltBrush"]=BrushFor("#F5EFDF","#29283B");
+        Resources["HoverBrush"]=BrushFor("#F2D8AA","#43405C");
         Resources["HeroBrush"]=new LinearGradientBrush(
-            (Color)ColorConverter.ConvertFromString(darkTheme?"#182E46":"#203F55"),
-            (Color)ColorConverter.ConvertFromString(darkTheme?"#13433F":"#18675E"),15);
+            (Color)ColorConverter.ConvertFromString(darkTheme?"#211831":"#33243F"),
+            (Color)ColorConverter.ConvertFromString(darkTheme?"#183944":"#224853"),15);
         MapView.DarkTheme=darkTheme;MapView.InvalidateVisual();
         RenderAll();
     }

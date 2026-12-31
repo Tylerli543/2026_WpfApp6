@@ -39,7 +39,7 @@ public sealed class NationalFireService(HttpClient http,string cacheFolder,IRead
                 return (snapshot,new SourceCoverage("消防",provider.County,NetworkMessage.For(ex)+(old==null?"；無資料":"；保留舊資料"),snapshot.Rows.Count,old?.Retrieved,provider.Url));
             }finally{gate.Release();}
         }));
-        Coverage=results.Select(r=>r.Item2).Concat(CityCatalog.All.Where(c=>!Providers.Any(p=>p.County==c.Name)).Select(c=>new SourceCoverage("消防",c.Name,"尚未介接可驗證公開案件；不代表無火災",0,null,""))).OrderBy(r=>r.County).ToList();
+        Coverage=results.Select(r=>r.Item2).Concat(CityCatalog.All.Where(c=>!Providers.Any(p=>p.County==c.Name)).Select(c=>new SourceCoverage("消防",c.Name,c.Code=="NewTaipei"?"尚未介接逐案 API；可至官方災訊 E 點通查閱":"尚未介接可驗證公開案件；不代表無火災",0,null,c.Code=="NewTaipei"?"https://e.ntpc.gov.tw/":""))).OrderBy(r=>r.County).ToList();
         return new(results.SelectMany(r=>r.snapshot.Rows).ToList(),"多縣市公開資料；來源狀態逐列保留",DateTimeOffset.Now,"各縣市消防局公開案件；詳見各列來源");
     }
 }

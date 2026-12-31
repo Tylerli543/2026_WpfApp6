@@ -12,7 +12,7 @@ public record FireRow(string Id,string Accepted,string Category,string District,
 public record WeatherRow(string County, DateTimeOffset Start, DateTimeOffset End,
     double? Temperature, double? Humidity, double? Rain, string Description, double? Longitude = null, double? Latitude = null);
 public record TrafficRow(string Id, string Road, string Direction, string Mile,
-    double? Volume, double? Speed, string Published, string Status, double? Longitude = null, double? Latitude = null);
+    double? Volume, double? Speed, string Published, string Status, double? Longitude = null, double? Latitude = null,string Source="");
 public record ParkingRow(string Id, string District, string Name, double? Capacity,
     double? Available, string Address, string Fee, string Hours, string Published, double? Longitude = null, double? Latitude = null,
     string County="臺南市",string Source="",string Mode="",DateTimeOffset? Retrieved=null,string AvailabilityNote="")

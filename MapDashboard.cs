@@ -12,6 +12,17 @@ public partial class MainWindow
 {
     record ForecastOption(DateTimeOffset Start) { public string Label => Start.ToString("MM/dd HH:mm") + " 起 (+08)"; }
     bool mapReady, mapUpdating;
+    MapMarker? nearbySite;
+    int NearbyRadius=>RadiusChoice.SelectedItem is int radius?radius:ConstructionNearby.DefaultRadiusKm;
+    void RadiusChanged(object sender,SelectionChangedEventArgs e){
+        if(!mapReady||mapUpdating||nearbySite==null)return;
+        RenderMap();if(nearbySite!=null)MapView.FrameNearby(nearbySite,NearbyRadius);
+        QueueMapSave();
+    }
+    void ExitNearby_Click(object sender,RoutedEventArgs e){
+        nearbySite=null;RenderMap();
+        StatusText.Text="已返回多圖層對照。";
+    }
     MapLayer ActiveLayer => (MapLayer)Math.Max(0,MapLayerChoice.SelectedIndex);
     bool Comparing=>ActiveLayer==MapLayer.Comparison;
     List<MapLayer> EnabledComparisonLayers => MapComparison.Layers.Where(layer => (layer switch {
@@ -30,11 +41,21 @@ public partial class MainWindow
         }
         return trafficMarkers;
     }
+    Snapshot<ParkingRow>? mappedParking;
+    List<MapMarker> parkingMarkers=new();
+    List<MapMarker> ParkingMarkers()
+    {
+        if(!ReferenceEquals(parking,mappedParking)){
+            parkingMarkers=MapData.Parking(parking);
+            mappedParking=parking;
+        }
+        return parkingMarkers;
+    }
     List<MapMarker> LayerMarkers(MapLayer layer,DateTimeOffset? forecastStart) => layer switch {
         MapLayer.Construction => MapData.Construction(construction),
         MapLayer.Weather => MapData.Weather(weather,forecastStart),
         MapLayer.Traffic => TrafficMarkers(),
-        MapLayer.Parking => MapData.Parking(parking),
+        MapLayer.Parking => ParkingMarkers(),
         MapLayer.Wind => MapData.Wind(air),
         MapLayer.Fire => MapData.Fire(fire,districtLocations,MapFireSmokeOnly.IsChecked==true),
         MapLayer.Air => MapData.Air(air),
@@ -43,6 +64,7 @@ public partial class MainWindow
     List<MapMarker> mapRows=new();
     readonly Dictionary<string,DistrictPoint> districtLocations=DistrictLocations.LoadNational(Path.Combine(AppContext.BaseDirectory,"Assets","taiwan-district-points.json"));
     void InitializeMap() {
+        RadiusChoice.ItemsSource=new[]{1,3,5};
         InitializeMapPersistence();
         mapReady=true;
         Closed+=(_,_)=>MapView.Close();
@@ -58,6 +80,7 @@ public partial class MainWindow
     }
     void MapLayer_Changed(object sender,SelectionChangedEventArgs e) {
         if(!mapReady || mapUpdating)return;
+        nearbySite=null;
         mapUpdating=true;mapRegion="全部";MapGroup.SelectedIndex=-1;MapSearch.Text="";mapUpdating=false;
         RenderMap();MapView.Reset();
         if(ActiveLayer is MapLayer.Parking or MapLayer.Fire or MapLayer.Comparison or MapLayer.Construction) {MapView.UpdateLayout();MapView.FitRows();}
@@ -68,15 +91,16 @@ public partial class MainWindow
         // A site-name or county filter would otherwise hide nearby lots and detectors across county lines.
         mapUpdating=true;
         try {
+            nearbySite=site;
             MapLayerChoice.SelectedIndex=(int)MapLayer.Comparison;
             OverlayConstruction.IsChecked=OverlayTraffic.IsChecked=OverlayParking.IsChecked=true;
             mapRegion="全部";MapSearch.Clear();
         } finally {mapUpdating=false;}
         RenderMap();
         MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==site.Id);
-        MapView.RestoreViewport(new(site.Longitude!.Value,site.Latitude!.Value,13));
+        MapView.FrameNearby(site,NearbyRadius);
         QueueMapSave();
-        StatusText.Text="已開啟施工周邊的國道車流與停車場圖層，可縮放查看可用資料。";
+        StatusText.Text="施工周邊依直線距離篩選；選取停車場可開啟導航。";
     }
     void OverlayLayer_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
     void MapFireFilter_Changed(object sender,RoutedEventArgs e){if(mapReady&&!mapUpdating){RenderMap();QueueMapSave();}}
@@ -118,14 +142,32 @@ public partial class MainWindow
             MapFireSmokeOnly.Visibility=ActiveLayer==MapLayer.Fire||(Comparing&&OverlayFire.IsChecked==true)?Visibility.Visible:Visibility.Collapsed;
             var start=(MapTime.SelectedItem as ForecastOption)?.Start;
             var enabled=EnabledComparisonLayers;
+            if(nearbySite!=null){
+                var latest=MapData.Construction(construction).FirstOrDefault(r=>r.Id==nearbySite.Id && r.Located);
+                if(latest==null)StatusText.Text="此通報已移除或失去定位，已結束施工周邊查詢。";
+                nearbySite=latest;
+            }
+            bool nearby=nearbySite!=null;
+            if(nearby)enabled=enabled.Where(l=>l is MapLayer.Parking or MapLayer.Traffic).Prepend(MapLayer.Construction).ToList();
+            NearbyControls.Visibility=nearby?Visibility.Visible:Visibility.Collapsed;
+            foreach(var control in new FrameworkElement[]{OverlayAir,OverlayWind,OverlayFire,OverlayConstruction,MapGroup,MapSearch})
+                control.Visibility=nearby?Visibility.Collapsed:Visibility.Visible;
+            if(nearby)MapFireSmokeOnly.Visibility=Visibility.Collapsed;
+            DistanceColumn.Visibility=nearby?Visibility.Visible:Visibility.Collapsed;
+            MapGrid.CanUserSortColumns=!nearby;
             var all=Comparing ? MapComparison.Combine(enabled,layer=>LayerMarkers(layer,start)) : LayerMarkers(ActiveLayer,start);
             // Keep the chosen region even before data arrives, during outages or with every layer off.
             var regionNames=all.Select(r=>Comparing?MapComparison.Region(r):r.Group);
             if(ActiveLayer is MapLayer.Parking or MapLayer.Fire)regionNames=regionNames.Concat(all.Select(r=>r.County));
-            var groups=new[]{"全部"}.Concat(regionNames.Append(mapRegion).Where(r=>r!="全部").Distinct().OrderBy(x=>x)).ToList();
+            var groups=new[]{"全部"}.Concat(regionNames.Append(mapRegion).Where(r=>r!="全部" && MapPreferences.ValidRegion(r)).Distinct().OrderBy(x=>x)).ToList();
             MapGroup.ItemsSource=groups;MapGroup.SelectedItem=mapRegion;
             string group=(string)MapGroup.SelectedItem;
             mapRows=Comparing?MapComparison.Filter(all,group,MapSearch.Text):all.Where(r=>(group=="全部"||r.Group==group||r.County==group)&&Contains(r.Name+" "+r.Id+" "+r.Details,MapSearch.Text)).ToList();
+            if(nearby){
+                mapRows=ConstructionNearby.Filter(nearbySite!,mapRows,NearbyRadius);
+                NearbyTitle.Text=nearbySite!.Name;
+            }
+            MapView.SetNearby(nearbySite,NearbyRadius);
             MapView.SetRows(mapRows,ActiveLayer,Comparing?enabled:null);
             MapGrid.ItemsSource=mapRows;
             var sourceStatus=ActiveLayer switch{MapLayer.Construction=>ConstructionStatus.Text,MapLayer.Weather=>WeatherStatus.Text,MapLayer.Traffic=>TrafficStatus.Text,MapLayer.Parking=>ParkingStatus.Text,MapLayer.Fire=>FireStatus.Text,_=>AirStatus.Text};
@@ -137,11 +179,16 @@ public partial class MainWindow
                 if(enabled.Contains(MapLayer.Air)||enabled.Contains(MapLayer.Wind))lines.Add("空品／風場："+AirStatus.Text.Split('\n')[0]);
                 if(enabled.Contains(MapLayer.Fire))lines.Add("消防："+FireStatus.Text.Split('\n')[0]);
                 if(enabled.Contains(MapLayer.Construction))lines.Add("施工："+ConstructionStatus.Text.Split('\n')[0]);
-                if(enabled.Contains(MapLayer.Traffic))lines.Add("國道車流："+TrafficStatus.Text.Split('\n')[0]);
+                if(enabled.Contains(MapLayer.Traffic))lines.Add("道路車流："+TrafficStatus.Text.Split('\n')[0]);
                 if(enabled.Contains(MapLayer.Parking))lines.Add("停車："+ParkingStatus.Text.Split('\n')[0]);
                 lines.Add(enabled.Count==0?"尚未勾選圖層；請勾選要對照的資料。":string.Join(" · ",enabled.Select(l=>$"{MapData.LayerName(l)} {mapRows.Count(r=>r.Layer==l)} 筆"))+$" · 無座標 {mapRows.Count(r=>!r.Located)} 筆");
                 if(enabled.Contains(MapLayer.Fire)||enabled.Contains(MapLayer.Wind))lines.Add("不同時間資料僅供對照，不代表污染因果；消防為行政區代表點。風標記右上微移並連回測站，匯出座標不變。");
                 MapStatus.Text=string.Join("\n",lines);
+            }
+            if(nearby){
+                int parkingCount=mapRows.Count(r=>r.Layer==MapLayer.Parking),trafficCount=mapRows.Count(r=>r.Layer==MapLayer.Traffic);
+                MapStatus.Text=$"工區直線 {NearbyRadius} 公里內　停車場 {parkingCount} 處　車流 {trafficCount} 站\n停車場依距離由近至遠；無座標資料無法計算。";
+                if(parkingCount+trafficCount==0)MapStatus.Text+="\n目前可用來源在此範圍無結果。可調大半徑，或在齒輪查看來源狀態。";
             }
             MapGrid.SelectedItem=mapRows.FirstOrDefault(r=>r.Id==selectedId);
             MapView.SelectStation((MapGrid.SelectedItem as MapMarker)?.Id);

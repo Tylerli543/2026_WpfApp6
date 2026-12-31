@@ -60,6 +60,7 @@ public partial class MainWindow
         try{
             if(third.CurrentMapPreferences()!=expected||third.mapRows.Count!=0||third.MapGroup.SelectedItem as string!="臺南市")throw new InvalidOperationException("全關閉或無資料地區未保留");
             third.MapLayerChoice.SelectedIndex=(int)MapLayer.Parking;third.MapView.RestoreViewport(new(120.19,22.99,17));
+            if(third.MapGroup.Items.Cast<string>().Any(r=>!MapPreferences.ValidRegion(r)))throw new InvalidOperationException("地區選單包含無法保存的名稱");
             var district=third.MapGroup.Items.Cast<string>().First(r=>r!="全部");third.MapGroup.SelectedItem=district;
             expected=third.CurrentMapPreferences();
         }finally{third.Close();}

@@ -41,7 +41,7 @@ static class Ver12Tests
         var changed=expected with{Viewport=new(-179.99,-85,5),Region="全部"};store.Save(changed);
         check(store.Load().Settings==changed&&Directory.GetFiles(folder,"*.tmp").Length==0,"Atomic replacement saves camera boundaries and leaves no staging file");
         using var json=JsonDocument.Parse(File.ReadAllText(path));
-        check(json.RootElement.EnumerateObject().All(p=>p.Name is "Version" or "Layer" or "Air" or "Wind" or "Fire" or "Region" or "SmokeOnly" or "Streets" or "Viewport" or "Traffic" or "Construction" or "Parking"),"Preference file only contains allowlisted display settings");
+        check(json.RootElement.EnumerateObject().All(p=>p.Name is "Version" or "Layer" or "Air" or "Wind" or "Fire" or "Region" or "SmokeOnly" or "Streets" or "Viewport" or "Traffic" or "Construction" or "Parking" or "RadiusKm"),"Preference file only contains allowlisted display settings");
         string blocked=Path.Combine(folder,"blocked");Directory.CreateDirectory(blocked);bool failed=false;
         try{new MapPreferenceStore(blocked).Save(expected);}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){failed=true;}
         check(failed&&Directory.GetFiles(folder,"*.tmp").Length==0,"Unwritable target surfaces failure and removes staging file");

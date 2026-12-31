@@ -43,7 +43,7 @@ public partial class MainWindow : Window
         AirCounty.SelectedIndex = 0;
         WeatherCounty.ItemsSource = counties;
         WeatherCounty.SelectedItem = "臺南市";
-        Road.ItemsSource = new[] { "全部國道" }; Road.SelectedIndex = 0;
+        Road.ItemsSource = new[] { "全部道路" }; Road.SelectedIndex = 0;
         District.ItemsSource = new[] { "全部行政區" }; District.SelectedIndex = 0;
         ready = true;
         InitializeDisplay();InitializeTheme();
@@ -61,7 +61,7 @@ public partial class MainWindow : Window
             try { await CaptureReport(); }
             catch (Exception ex) {
                 Directory.CreateDirectory("tmp");
-                File.WriteAllText("tmp/capture-ver14-error.txt", ex.ToString());
+                File.WriteAllText("tmp/capture-ver15-error.txt", ex.ToString());
                 Application.Current.Shutdown(1);
                 return;
             }
@@ -83,7 +83,7 @@ public partial class MainWindow : Window
             await Task.WhenAll(
                 Load(() => service.Air(airKey, lifetime.Token), s => air = s, AirStatus, "空品", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromHours(3))),
                 Load(() => service.Weather(weatherKey, lifetime.Token), s => weather = s, WeatherStatus, "天氣", WeatherStamp),
-                Load(() => service.Traffic(lifetime.Token), s => traffic = s, TrafficStatus, "國道", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10))),
+                Load(() => service.Traffic(lifetime.Token), s => traffic = s, TrafficStatus, "道路車流", s => Stamp(s, s.Rows.Select(r => r.Published), TimeSpan.FromMinutes(10))),
                 Load(LoadNationalParking, s => parking = s, ParkingStatus, "停車", ParkingStamp),
                 Load(LoadConstruction, s=>construction=s, ConstructionStatus, "道路施工", s=>$"{s.Mode} · {s.Rows.Count} 筆 · 取得 {s.Retrieved:MM/dd HH:mm}"),
                 Load(LoadNationalFire, s => fire = s, FireStatus, "消防", FireStamp));
@@ -125,7 +125,7 @@ public partial class MainWindow : Window
     void PopulateFilters()
     {
         ready = false;
-        SetOptions(Road, "全部國道", traffic?.Rows.Select(r => r.Road) ?? Array.Empty<string>());
+        SetOptions(Road, "全部道路", traffic?.Rows.Select(r => r.Road) ?? Array.Empty<string>());
         SetOptions(District, "全部行政區", parking?.Rows.Where(r=>ParkingCounty.SelectedIndex==0||r.County==ParkingCounty.SelectedItem as string).Select(r => r.District) ?? Array.Empty<string>());
         ready = true;
     }
@@ -169,7 +169,7 @@ public partial class MainWindow : Window
         ParkingPlot.Model = Bars("剩餘車位最多 12 場 · 一般小型車", "格", p.Where(r => r.Available.HasValue).OrderByDescending(r => r.Available).Take(12).Select(r => (r.Name, r.Available!.Value)), "#168F80");
         WeatherPlot.Model = WeatherChart(w);
     }
-    PlotModel Model(string title) => new() { Title = title, TitleFontSize = 15, DefaultFont = "Microsoft JhengHei", DefaultFontSize = 11, TextColor = OxyColor.Parse(darkTheme?"#E1ECF0":"#244456"), PlotAreaBorderColor = OxyColor.Parse(darkTheme?"#415665":"#DDE6EC"), Background = OxyColor.Parse(darkTheme?"#182735":"#FFFFFF") };
+    PlotModel Model(string title) => new() { Title = title, TitleFontSize = 15, DefaultFont = "Microsoft JhengHei", DefaultFontSize = 11, TextColor = OxyColor.Parse(darkTheme?"#FFF2CF":"#292037"), PlotAreaBorderColor = OxyColor.Parse(darkTheme?"#59516C":"#AD9B90"), Background = OxyColor.Parse(darkTheme?"#242438":"#FFFAEB") };
     PlotModel Bars(string title, string unit, IEnumerable<(string Label, double Value)> values, string color)
     {
         var rows = values.Reverse().ToList();
@@ -304,7 +304,7 @@ public partial class MainWindow : Window
             }
         }
         PopulateFilters(); RenderAll();
-        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver14");
+        var folder = Path.Combine(Directory.GetCurrentDirectory(), "docs", "screenshots-ver15");
         Directory.CreateDirectory(folder);
         if(DisplayOverlay.Visibility!=Visibility.Collapsed || LayoutChoice.IsVisible) throw new InvalidOperationException("顯示設定應預設收合");
         if(Tabs.Items.Count!=6 || SettingsTabs.Items.Count!=3) throw new InvalidOperationException("主頁及齒輪分頁數量錯誤");

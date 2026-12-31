@@ -15,6 +15,7 @@ public sealed record MapPreferences
     public bool Air {get;init;}=true;
     public bool Wind {get;init;}=true;
     public bool Fire {get;init;}=true;
+    public int RadiusKm {get;init;}=ConstructionNearby.DefaultRadiusKm;
     public bool Construction {get;init;}
     public bool Traffic {get;init;}
     public bool Parking {get;init;}
@@ -22,8 +23,9 @@ public sealed record MapPreferences
     public bool SmokeOnly {get;init;}=true;
     public bool Streets {get;init;}=true;
     public MapViewport Viewport {get;init;}=new();
-    public bool Valid => Version==1&&Enum.IsDefined(Layer)&&Viewport is {Valid:true}&&
-        !string.IsNullOrWhiteSpace(Region)&&Region.Length<=80&&!System.Linq.Enumerable.Any(Region,char.IsControl);
+    public static bool ValidRegion(string? value)=>!string.IsNullOrWhiteSpace(value)&&value.Length<=80&&!System.Linq.Enumerable.Any(value,char.IsControl);
+    public bool Valid => Version==1&&ConstructionNearby.ValidRadius(RadiusKm)&&Enum.IsDefined(Layer)&&Viewport is {Valid:true}&&
+        ValidRegion(Region);
 }
 public sealed record MapPreferenceLoad(MapPreferences Settings,bool Restored,string? Error);
 public sealed class MapPreferenceStore(string path)

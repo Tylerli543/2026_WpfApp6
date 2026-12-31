@@ -26,8 +26,11 @@ public sealed class TdxClient(HttpClient http,TimeSpan delay)
     }
     public async Task<List<JsonElement>> Pages(string kind,City city,string id,string secret,CancellationToken ct)
     {
-        if(kind is not ("CarPark" or "ParkingAvailability"))throw new ArgumentException(nameof(kind));
-        var result=new List<JsonElement>();string array=kind=="CarPark"?"CarParks":"ParkingAvailabilities";
+        string array=kind switch{
+            "CarPark"=>"CarParks","ParkingAvailability"=>"ParkingAvailabilities","ParkingServiceTime"=>"ServiceTimes",
+            "ParkingSpace"=>"ParkingSpaces","ParkingRate"=>"ParkingRates","ParkingEntranceExit"=>"ParkingEntranceExits",
+            _=>throw new ArgumentException(nameof(kind))};
+        var result=new List<JsonElement>();
         for(int page=0;page<30;page++){
             await gate.WaitAsync(ct);
             try{

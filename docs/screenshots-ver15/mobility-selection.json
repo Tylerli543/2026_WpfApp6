@@ -1,0 +1,102 @@
+﻿{
+  "Mode": "地圖選取列（來源與時間逐列保留）",
+  "ExportedAt": "2026-12-31T12:54:34.8941206+08:00",
+  "Count": 3,
+  "Sources": [
+    {
+      "LayerName": "道路施工",
+      "Source": "https://data.gov.tw/dataset/15221",
+      "Mode": "警廣道路施工通報（非所有工地）",
+      "Retrieved": "2026-12-31T12:54:26.4901734+08:00"
+    },
+    {
+      "LayerName": "全臺停車場",
+      "Source": "https://data.gov.tw/dataset/83931",
+      "Mode": "臺中市官方 API",
+      "Retrieved": "2026-12-31T12:54:30.5833614+08:00"
+    },
+    {
+      "LayerName": "道路車流",
+      "Source": "https://data.gov.tw/dataset/37662",
+      "Mode": "高公局 3316 筆；桃園市 391 筆",
+      "Retrieved": "2026-12-31T12:54:05.9683219+08:00"
+    }
+  ],
+  "Rows": [
+    {
+      "Id": "work:11512300213-0",
+      "Group": "臺中市",
+      "Name": "快官霧峰-台74線 施工",
+      "Value": 1,
+      "Unit": "筆",
+      "Longitude": 120.62173,
+      "Latitude": 24.13502,
+      "Published": "2026-12-31 12:15:00.0",
+      "Details": "【道路施工】\n臺中市（依通報點與簡化縣市界推估）\n快官霧峰-台74線  西行\n西行在5.4公里到4.7公里之間台74線西向5K+400至4K+700南屯一至高鐵台中路段，自116年1月4日當日21時起至隔日6時止，於外側車道及路肩進行路面刨鋪工程及鋼管護欄油漆及標線劃設工程，依施作位置現況管制或封閉車道，請注意路況並小心駕駛。\n發生：2026-12-30 16:07:00.0000000\n更新：2026-12-31 12:15:00.0\n通報：公路局中區養護工程分局\n來源模式：警廣道路施工通報（非所有工地）\n取得：2026/12/31 12:54 +08:00\n資料來源：https://data.gov.tw/dataset/15221\n座標：120.621730, 24.135020",
+      "Color": "#D68035",
+      "Source": "https://data.gov.tw/dataset/15221",
+      "Mode": "警廣道路施工通報（非所有工地）",
+      "Retrieved": "2026-12-31T12:54:26.4901734+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 7,
+      "County": "臺中市",
+      "DistanceKm": 0,
+      "ConstructionId": "work:11512300213-0",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "道路施工"
+    },
+    {
+      "Id": "parking:Taichung:local:3273",
+      "Group": "南屯區",
+      "Name": "南屯區-民營-環中P",
+      "Value": null,
+      "Unit": "格",
+      "Longitude": 120.625038,
+      "Latitude": 24.1336136,
+      "Published": "",
+      "Details": "距工區 0.37 公里（直線）\n【全臺停車場】\n臺中市 南屯區-民營-環中P / 南屯區\n代碼：Taichung:local:3273\n剩餘一般小型車位：未知 格\n一般小型車總格位：40 格\n地址：來源未提供\n收費：來源未提供\n營業時間：來源未提供\n資料時間：\n時間未知\n市府路外停車資料；汽車滿車率燈號：B（原始代碼）；未發布精確空位格數及時間\n來源模式：臺中市官方 API\n取得：2026/12/31 12:54 +08:00\n資料來源：https://data.gov.tw/dataset/83931\n座標：120.625038, 24.133614",
+      "Color": "#8995A3",
+      "Source": "https://data.gov.tw/dataset/83931",
+      "Mode": "臺中市官方 API",
+      "Retrieved": "2026-12-31T12:54:30.5833614+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 3,
+      "County": "臺中市",
+      "DistanceKm": 0.3703212125292029,
+      "ConstructionId": "work:11512300213-0",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "全臺停車場"
+    },
+    {
+      "Id": "traffic:VD-N1-S-183.350-M-RS",
+      "Group": "國道1號",
+      "Name": "國道1號 S 183K+350",
+      "Value": 45,
+      "Unit": "輛/分",
+      "Longitude": 120.61757,
+      "Latitude": 24.1357,
+      "Published": "2026-12-31T12:51:00+08:00",
+      "Details": "距工區 0.43 公里（直線）\n【道路車流】\n國道1號 / S / 183K+350\n偵測器：VD-N1-S-183.350-M-RS\n車流：45 輛/分\n車道均速：103 km/h\n狀態：正常\n資料時間：2026-12-31T12:51:00+08:00\n來源時間正常\n來源模式：高公局 3316 筆；桃園市 391 筆\n取得：2026/12/31 12:54 +08:00\n資料來源：https://data.gov.tw/dataset/37662\n座標：120.617570, 24.135700",
+      "Color": "#168F80",
+      "Source": "https://data.gov.tw/dataset/37662",
+      "Mode": "高公局 3316 筆；桃園市 391 筆",
+      "Retrieved": "2026-12-31T12:54:05.9683219+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 2,
+      "County": "臺中市",
+      "DistanceKm": 0.4288528571823084,
+      "ConstructionId": "work:11512300213-0",
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "道路車流"
+    }
+  ]
+}

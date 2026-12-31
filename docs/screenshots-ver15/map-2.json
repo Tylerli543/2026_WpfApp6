@@ -1,0 +1,34 @@
+﻿{
+  "Source": "https://data.gov.tw/dataset/37662",
+  "Mode": "高公局 3316 筆；桃園市 391 筆",
+  "RetrievedAt": "2026-12-31T12:54:05.9683219+08:00",
+  "ExportedAt": "2026-12-31T12:54:40.7258846+08:00",
+  "Count": 1,
+  "Rows": [
+    {
+      "Id": "traffic:VD-N3-N-25-O-SE-1-木柵休息站",
+      "Group": "國道3號",
+      "Name": "國道3號 N 25K+100",
+      "Value": 2,
+      "Unit": "輛/分",
+      "Longitude": 121.5699734,
+      "Latitude": 24.9760725,
+      "Published": "2026-12-31T12:51:00+08:00",
+      "Details": "【道路車流】\n國道3號 / N / 25K+100\n偵測器：VD-N3-N-25-O-SE-1-木柵休息站\n車流：2 輛/分\n車道均速：25 km/h\n狀態：正常\n資料時間：2026-12-31T12:51:00+08:00\n來源時間正常\n來源模式：高公局 3316 筆；桃園市 391 筆\n取得：2026/12/31 12:54 +08:00\n資料來源：https://data.gov.tw/dataset/37662\n座標：121.569973, 24.976073",
+      "Color": "#C65755",
+      "Source": "https://data.gov.tw/dataset/37662",
+      "Mode": "高公局 3316 筆；桃園市 391 筆",
+      "Retrieved": "2026-12-31T12:54:05.9683219+08:00",
+      "DirectionDegrees": null,
+      "Approximate": false,
+      "LocationSource": null,
+      "Layer": 2,
+      "County": "臺北市",
+      "DistanceKm": null,
+      "ConstructionId": null,
+      "Located": true,
+      "LocationStatus": "可定位",
+      "LayerName": "道路車流"
+    }
+  ]
+}

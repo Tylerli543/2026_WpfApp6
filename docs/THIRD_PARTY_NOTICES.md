@@ -19,3 +19,9 @@ The bundled air snapshot is inherited from ver1. The weather fixture is syntheti
 - Municipal fire department public incident lists: individual URLs are in Services/NationalFireService.cs and the application source coverage table. Displayed incidents retain district-level locations only. Consult each provider for publication terms.
 - National district representative points and simplified county boundaries: Ministry of the Interior, https://data.gov.tw/dataset/7441 (Open Government Data License v1).
 - Street tiles: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Small-scale coastline: Natural Earth, public domain.
+
+## ver15
+
+- Municipal parking data from Taipei (https://data.gov.tw/dataset/128435), Taoyuan (https://data.gov.tw/dataset/25940), Taichung (https://data.gov.tw/dataset/83931), and Hsinchu City (https://data.gov.tw/dataset/129136).
+- Taoyuan Transportation Bureau vehicle detector observations (https://data.gov.tw/dataset/139406) and detector locations (https://data.gov.tw/dataset/139410).
+- TDX off-street parking API definitions including parking space, rates, service hours and entrances (https://tdx.transportdata.tw/webapi/File/Swagger/basic/945f57da-f29d-4dfd-94ec-c35d9f62be7d).
